@@ -43,6 +43,21 @@ export const UNTOUCHED = Symbol('untouched')
 /** Whether a parameter value read from the API is a stored secured value, redacted by the API. */
 export function isRedacted(p, text) { return !!p?.secured && text === '-secured-' }
 
+/* ---- external values ---- */
+
+/** Source of an external value read from OpenBao, through the connection of the master password. */
+export const EXTERNAL_MASTER = 'master'
+
+/**
+ * Form value of an external value: the reference of a secret, as `path` or `path#field`, read when a plugin needs it.
+ * Offered for a text parameter whose definition carries the allowed path prefix `externalPrefix`.
+ * @param {string} text The reference.
+ */
+export function externalValue(text = '') { return { external: EXTERNAL_MASTER, text } }
+
+/** Whether a form value is an external value, see externalValue. */
+export function isExternal(value) { return typeof value?.external === 'string' && typeof value.text === 'string' }
+
 /** Coerce a parameter's raw default value to the type its field expects. A
  *  SELECT is edited in the form as its option VALUE (see buildParamWire); if the
  *  default is stored as an option index, resolve it back to the value. */
@@ -70,6 +85,7 @@ export function selectValue(p, raw) {
  */
 /** `true` when a form value carries nothing: empty / blank text, null, or an empty list. */
 export function isEmptyValue(value) {
+  if (isExternal(value)) return isEmptyValue(value.text)
   return value == null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && !value.length)
 }
 
@@ -90,6 +106,7 @@ export function buildParamWire(p, value) {
   if (value === UNTOUCHED) return { parameter: p.id, untouched: true }
   if (isEmptyValue(value) && !p.mandatory && !p.required) return null
   const base = { parameter: p.id }
+  if (isExternal(value)) return { ...base, external: value.external, text: value.text }
   const k = typeKind(p)
   if (k === 'integer') return { ...base, integer: Number(value) }
   if (k === 'bool') return { ...base, bool: !!value }
@@ -237,11 +254,12 @@ export function deprecationNotice(p, tOrNull, fallback) {
  * else an empty string.
  */
 /**
- * A copy of the parameter values once a load wrote them, see changedValues. A list is copied, being edited in place.
+ * A copy of the parameter values once a load wrote them, see changedValues. A list and an external value are copied,
+ * being edited in place.
  * @param {object} values The values by parameter identifier.
  */
 export function copyValues(values) {
-  return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]))
+  return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Array.isArray(v) ? [...v] : isExternal(v) ? { ...v } : v]))
 }
 
 /**
@@ -251,7 +269,7 @@ export function copyValues(values) {
  * @returns {object} The changed values by parameter identifier.
  */
 export function changedValues(values, loaded) {
-  const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && JSON.stringify(a) === JSON.stringify(b))
+  const same = (a, b) => a === b || (((Array.isArray(a) && Array.isArray(b)) || (isExternal(a) && isExternal(b))) && JSON.stringify(a) === JSON.stringify(b))
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => !(k in loaded) || !same(v, loaded[k])))
 }
 

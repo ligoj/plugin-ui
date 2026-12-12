@@ -83,7 +83,7 @@
 import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useApi, useAuthStore, useErrorStore, useI18nStore, NodeIcon, NodeModeChip, nodeType, LjDialog, LjButton, LjSegmented, LjAvailabilityField, LigojSelect, LigojTextField } from '@ligoj/host'
 import { groupParameters } from '../utils/parameterGroups.js'
-import { typeKind, coerce, buildParamWire, selectValue, isRedacted, UNTOUCHED, ensureToolPluginLoaded, resolveParameterField as resolveField, resolveParameterLayout as resolveLayout, defaultParamValue, groupNaming, missingMandatory, copyValues, changedValues } from '../utils/pluginParams.js'
+import { typeKind, coerce, buildParamWire, selectValue, isRedacted, UNTOUCHED, externalValue, ensureToolPluginLoaded, resolveParameterField as resolveField, resolveParameterLayout as resolveLayout, defaultParamValue, groupNaming, missingMandatory, copyValues, changedValues } from '../utils/pluginParams.js'
 import ParameterForm from '../components/ParameterForm.vue'
 
 // Connection check of the form values before they are saved
@@ -302,6 +302,7 @@ async function loadEditParameters(nodeId, mode, keep = false) {
       const p = it.parameter; const k = typeKind(p)
       if (p.id in kept) paramValues[p.id] = kept[p.id]
       else if (storedSecrets.value.includes(p.id)) paramValues[p.id] = UNTOUCHED
+      else if (it.external) paramValues[p.id] = externalValue(it.text ?? '')
       else if (k === 'integer') paramValues[p.id] = it.integer ?? ''
       else if (k === 'bool') paramValues[p.id] = !!it.bool
       else if (['multiple', 'multiselect', 'tags'].includes(k)) paramValues[p.id] = it.selections || []

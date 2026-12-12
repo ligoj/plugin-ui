@@ -11,6 +11,9 @@
 
   A secured value is masked, except an address or an account, such as an URL, a user or a DN, in a `creation` form.
 
+  A text parameter carrying `externalPrefix`, the allowed OpenBao path prefix, has a toggle between a value and a
+  reference read from OpenBao, `externalValue(text)`. A reference is no secret: shown as is, with the prefix as hint.
+
     <ParameterForm :groups="parameterGroups" :values="paramValues" :resolve-field="resolveParameterField"
       :field-context="{ mode, isNode, nodeId, instanceNodeId }" @update="(id, v) => (paramValues[id] = v)" />
 -->
@@ -29,9 +32,28 @@
           </v-tooltip>
         </template>
       </LigojTextField>
+      <LigojTextField v-else-if="isExternal(values[p.id])" :model-value="values[p.id].text" :label="paramLabel(p)" prepend-inner-icon="mdi-shield-key-outline" :rules="isMandatory(p) ? REQUIRED : OPTIONAL"
+        :hint="p.externalPrefix ? t('wizard.params.externalHint', { prefix: p.externalPrefix }) : paramDescription(p)" persistent-hint variant="outlined" density="comfortable" hide-details="auto"
+        @update:model-value="set(p, externalValue($event ?? ''))">
+        <template #append-inner>
+          <v-tooltip :text="t('wizard.params.externalStop')" location="top">
+            <template #activator="{ props: tip }">
+              <v-btn v-bind="tip" class="pexternal" icon="mdi-form-textbox" size="small" variant="text" density="comfortable" :aria-label="t('wizard.params.externalStop')" @click="set(p, '')" />
+            </template>
+          </v-tooltip>
+        </template>
+      </LigojTextField>
       <component :is="resolveField(p)" v-else-if="resolveField(p)" :model-value="values[p.id]" :parameter="p" :form-values="values" :mode="fieldContext.mode"
         :is-node="!!fieldContext.isNode" :node-id="fieldContext.nodeId" :instance-node-id="fieldContext.instanceNodeId" :project="fieldContext.project ?? null" @update:model-value="set(p, $event)" />
-      <LigojTextField v-else-if="isTextParam(p)" :model-value="values[p.id]" :type="isPassword(p, creation) ? 'password' : 'text'" :autofocus="focused === p.id" v-bind="common(p)" @update:model-value="set(p, $event)" />
+      <LigojTextField v-else-if="isTextParam(p)" :model-value="values[p.id]" :type="isPassword(p, creation) ? 'password' : 'text'" :autofocus="focused === p.id" v-bind="common(p)" @update:model-value="set(p, $event)">
+        <template v-if="p.externalPrefix" #append-inner>
+          <v-tooltip :text="t('wizard.params.externalUse')" location="top">
+            <template #activator="{ props: tip }">
+              <v-btn v-bind="tip" class="pexternal" icon="mdi-shield-key-outline" size="small" variant="text" density="comfortable" :aria-label="t('wizard.params.externalUse')" @click="set(p, externalValue())" />
+            </template>
+          </v-tooltip>
+        </template>
+      </LigojTextField>
       <LigojTextField v-else-if="typeKind(p) === 'integer'" :model-value="values[p.id]" type="number" :min="p.min" :max="p.max" v-bind="common(p)" @update:model-value="set(p, $event === '' || $event == null ? $event : Number($event))" />
       <v-checkbox v-else-if="typeKind(p) === 'bool'" :model-value="values[p.id]" :label="paramLabel(p)" density="comfortable" :hint="paramDescription(p)" persistent-hint hide-details="auto" @update:model-value="set(p, $event)" />
       <LigojSelect v-else-if="typeKind(p) === 'select'" :model-value="values[p.id]" :items="p.values || []" v-bind="common(p)" @update:model-value="set(p, $event)" />
@@ -48,7 +70,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18nStore, LigojSelect, LigojTextField } from '@ligoj/host'
-import { typeKind, isTextParam, isPassword, isDeprecated, deprecationNotice, isEmptyValue, UNTOUCHED } from '../utils/pluginParams.js'
+import { typeKind, isTextParam, isPassword, isDeprecated, deprecationNotice, isEmptyValue, isExternal, externalValue, UNTOUCHED } from '../utils/pluginParams.js'
 
 defineProps({
   // [{ label, params }] from groupParameters()
