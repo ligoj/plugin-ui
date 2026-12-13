@@ -62,5 +62,8 @@
   },
   "dependencies": {
     "@vue-js-cron/vuetify": "^5.1.4"
+  },
+  "overrides": {
+    "glob": "^15.0.3"
   }
 }
