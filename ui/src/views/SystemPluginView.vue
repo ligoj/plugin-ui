@@ -564,7 +564,15 @@ function askRestart() {
     },
   })
 }
-function askCheckVersions() { ask({ title: t('system.plugin.confirmCheckTitle'), text: t('system.plugin.confirmCheckText', { repository: repository.value }), label: t('system.plugin.confirmCheckLabel'), color: 'brand', icon: 'mdi-magnify-plus-outline', action: async () => { checking.value = true; try { await api.post('rest/system/plugin/schedule/check'); await Promise.all([load(), loadSchedule(), auth.fetchSession()]) } finally { checking.value = false } } }) }
+function askCheckVersions() { ask({ title: t('system.plugin.confirmCheckTitle'), text: t('system.plugin.confirmCheckText', { repository: repository.value }), label: t('system.plugin.confirmCheckLabel'), color: 'brand', icon: 'mdi-magnify-plus-outline', action: async () => { checking.value = true; try { checked(await api.post('rest/system/plugin/schedule/check')); await Promise.all([load(), loadSchedule(), auth.fetchSession()]) } finally { checking.value = false } } }) }
+/* Result of a version check: the newer versions found, or up to date. A failure (unreadable repository) is the API
+   error toast, the result is then null. */
+function checked(state) {
+  if (!state) return
+  const count = Object.keys(state.availableUpdates || {}).length
+  const key = count === 0 ? 'system.plugin.checkUpToDate' : (count === 1 ? 'system.plugin.checkFoundOne' : 'system.plugin.checkFound')
+  errorStore.success(t(key, { count, repository: state.repository }))
+}
 function askRemove(artifact) { ask({ title: t('system.plugin.confirmDeleteTitle'), parts: splitAround('system.plugin.confirmDeleteText', artifact, 'artifact'), label: t('common.delete'), color: 'error', icon: 'mdi-delete-outline', action: async () => { await api.del(`rest/system/plugin/${artifact}`); await load() } }) }
 
 onMounted(() => {

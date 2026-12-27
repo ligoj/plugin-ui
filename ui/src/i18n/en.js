@@ -458,6 +458,9 @@ export default {
   'system.plugin.confirmCheckTitle': 'Check for new versions',
   'system.plugin.confirmCheckText': 'Refresh the available plug-in versions from {repository}? The repository cache will be invalidated and a new lookup performed.',
   'system.plugin.confirmCheckLabel': 'Check',
+  'system.plugin.checkUpToDate': 'All plug-ins are up to date with {repository}.',
+  'system.plugin.checkFoundOne': 'One newer plug-in version found in {repository}.',
+  'system.plugin.checkFound': '{count} newer plug-in versions found in {repository}.',
   'system.plugin.confirmDeleteTitle': 'Delete plug-in',
   'system.plugin.confirmDeleteText': 'Schedule deletion of {artifact}? The actual removal happens on the next container restart.',
 
@@ -792,6 +795,7 @@ export default {
   'system.plugin.incompatibleTooltip': "Not loaded: this Ligoj {version} lacks what this plug-in imports ({missing}). Upgrade Ligoj, or install a plug-in version built for it.",
   'system.plugin.toggleEmbedded': "Embedded in the application: this plug-in cannot be disabled or deleted. A newer jar dropped in the plug-ins directory overrides it at the next restart.",
   'error.plugin-embedded': "This plug-in is embedded in the application: it cannot be disabled or deleted from here.",
+  'error.plugin-repository-unreadable': 'No plug-in version could be read from the repository {0}: check its address and the network access of the server. The previous check result is kept.',
   'system.plugin.toggle.deleted': "Removal scheduled: the plug-in is removed at the next restart.",
   'error.plugin-jar-not-found': "No jar file of this plug-in in the plug-ins directory: a plug-in loaded from elsewhere in the class-path (development) cannot be enabled or disabled from here.",
   'system.plugin.toggleDeleted': "Removal scheduled: this plug-in cannot be toggled anymore.",

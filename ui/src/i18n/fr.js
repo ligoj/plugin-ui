@@ -457,6 +457,9 @@ export default {
   'system.plugin.confirmCheckTitle': 'Vérifier les nouvelles versions',
   'system.plugin.confirmCheckText': 'Actualiser les versions disponibles depuis {repository} ? Le cache du dépôt sera invalidé et une nouvelle recherche sera effectuée.',
   'system.plugin.confirmCheckLabel': 'Vérifier',
+  'system.plugin.checkUpToDate': 'Tous les plug-ins sont à jour par rapport à {repository}.',
+  'system.plugin.checkFoundOne': 'Une version plus récente de plug-in trouvée dans {repository}.',
+  'system.plugin.checkFound': '{count} versions plus récentes de plug-ins trouvées dans {repository}.',
   'system.plugin.confirmDeleteTitle': 'Supprimer le plug-in',
   'system.plugin.confirmDeleteText': 'Planifier la suppression de {artifact} ? La suppression effective aura lieu au prochain redémarrage du conteneur.',
 
@@ -791,6 +794,7 @@ export default {
   'system.plugin.incompatibleTooltip': "Non chargé : ce Ligoj {version} ne fournit pas ce que ce plugin importe ({missing}). Mettez à jour Ligoj, ou installez une version du plugin construite pour celui-ci.",
   'system.plugin.toggleEmbedded': "Embarqué dans l'application : ce plugin ne peut être ni désactivé ni supprimé. Un jar plus récent déposé dans le répertoire des plugins le remplace au prochain redémarrage.",
   'error.plugin-embedded': "Ce plugin est embarqué dans l'application : il ne peut être ni désactivé ni supprimé depuis cette page.",
+  'error.plugin-repository-unreadable': "Aucune version de plug-in n'a pu être lue depuis le dépôt {0} : vérifiez son adresse et l'accès réseau du serveur. Le résultat de la vérification précédente est conservé.",
   'system.plugin.toggle.deleted': "Suppression planifiée : le plugin est retiré au prochain redémarrage.",
   'error.plugin-jar-not-found': "Aucun fichier jar de ce plugin dans le répertoire des plugins : un plugin chargé depuis un autre emplacement du class-path (développement) ne peut pas être activé ou désactivé d’ici.",
   'system.plugin.toggleDeleted': "Suppression planifiée : ce plugin ne peut plus être basculé.",
