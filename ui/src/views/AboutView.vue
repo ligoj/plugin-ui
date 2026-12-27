@@ -80,6 +80,7 @@
           </div>
           <button class="lic-x" :aria-label="t('common.close')" @click="licenseDialog = false">
             <v-icon size="20">mdi-close</v-icon>
+            <v-tooltip activator="parent" location="bottom"><LjTip :title="t('common.close')" :text="t('tip.closeLicense')" /></v-tooltip>
           </button>
         </header>
         <div class="lic-body"><pre class="ligoj-license">{{ licenseText }}</pre></div>

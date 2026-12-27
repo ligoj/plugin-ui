@@ -38,11 +38,11 @@
         </thead>
         <tbody>
           <tr v-for="r in filtered" :key="r.name">
-            <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" title="Copy logger" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+            <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" :aria-label="t('tip.copyLogger')" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyLogger')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
             <td>
               <v-menu v-if="post" :disabled="!!busy[r.name]">
                 <template #activator="{ props: menu }">
-                  <button class="lvl-btn" v-bind="menu" :disabled="!!busy[r.name]" title="Change level">
+                  <button class="lvl-btn" v-bind="menu" :disabled="!!busy[r.name]" :aria-label="t('tip.changeLevel')"><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.changeLevel')" :text="t('tip.changeLevelText')" /></v-tooltip>
                     <v-chip v-if="r.configured" size="x-small" :color="levelColor(r.configured)" variant="tonal" label>{{ r.configured }}</v-chip>
                     <span v-else class="lvl-set">set…</span>
                     <v-icon size="13" class="lvl-caret">mdi-menu-down</v-icon>
@@ -95,7 +95,7 @@
       </div>
       <template #actions>
         <v-btn v-if="snack.level && copy" variant="text" size="small" @click="copy(`logging.level.${snack.name}=${snack.level}`, { message: 'Config line copied' })">Copy</v-btn>
-        <v-btn variant="text" size="small" icon="mdi-close" @click="snack.show = false" />
+        <v-btn variant="text" size="small" icon="mdi-close" :aria-label="t('common.close')" @click="snack.show = false"><v-tooltip activator="parent" location="top"><LjTip :title="t('common.close')" :text="t('tip.dismiss')" /></v-tooltip></v-btn>
       </template>
     </v-snackbar>
   </div>
@@ -103,7 +103,7 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
@@ -111,6 +111,7 @@ const props = defineProps({
   post: { type: Function, default: null },
   fetch: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 const q = ref('')
 const desc = ref(false)

@@ -445,7 +445,7 @@ async function submit() {
    layout specific to this form remains; it scopes onto the slotted dialog
    content via :deep() where it targets Vuetify internals. */
 :deep(.v-label) { font-weight: 600; }
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 6px 0; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 6px 0; }
 .step { padding: 12px 0; border-top: 1px solid var(--border); transition: opacity .2s; }
 .step:first-of-type { border-top: 0; }
 .step.off { opacity: .45; pointer-events: none; }

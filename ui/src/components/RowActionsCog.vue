@@ -16,6 +16,7 @@
     <template #activator="{ props }">
       <button class="lj-iconbtn" v-bind="props" :aria-label="label || t('common.actions')" @click.stop>
         <v-icon size="18">{{ icon }}</v-icon>
+        <v-tooltip activator="parent" location="top"><LjTip :title="label || t('common.actions')" :text="t('tip.rowActions')" /></v-tooltip>
       </button>
     </template>
     <div class="lj-popmenu">

@@ -145,7 +145,7 @@ defineExpose({ open })
 }
 
 .rowmenu button.danger {
-  color: rgb(var(--v-theme-error));
+  color: rgb(var(--v-theme-error-text, var(--v-theme-error)));
 }
 
 .rowmenu button.danger:hover {
@@ -155,7 +155,7 @@ defineExpose({ open })
 .unsub-text { margin: 0 0 12px; color: var(--ink-2); }
 .unsub-remote { margin-top: 4px; }
 .unsub-hint { margin: 2px 0 0 40px; font-size: 12.5px; color: var(--ink-3); }
-.unsub-missing { margin: 12px 0 0; font-size: 12.5px; color: rgb(var(--v-theme-warning)); }
+.unsub-missing { margin: 12px 0 0; font-size: 12.5px; color: rgb(var(--v-theme-warning-text, var(--v-theme-warning))); }
 
 /* The recalled subscription: the glyph and names of the subscription list */
 .unsub-target { display: grid; gap: 6px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--radius-sm, 10px); background: var(--pill, rgba(var(--v-theme-on-surface), .04)); }

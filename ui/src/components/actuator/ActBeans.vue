@@ -27,9 +27,9 @@
         </thead>
         <tbody>
           <tr v-for="b in filtered" :key="b.key">
-            <td><div class="cc"><span class="cc-txt mono">{{ b.name }}</span><button class="cc-copy" title="Copy bean" @click="copy && copy(b.name)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+            <td><div class="cc"><span class="cc-txt mono">{{ b.name }}</span><button class="cc-copy" :aria-label="t('tip.copyBean')" @click="copy && copy(b.name)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyBean')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
             <td><v-chip size="x-small" :color="scopeColor(b.scope)" variant="tonal" label>{{ b.scope }}</v-chip></td>
-            <td><div class="cc"><span class="cc-txt mono type" :title="b.type">{{ b.type }}</span><button class="cc-copy" title="Copy type" @click="copy && copy(b.type)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+            <td><div class="cc"><span class="cc-txt mono type">{{ b.type }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.type')" :code="b.type" /></v-tooltip></span><button class="cc-copy" :aria-label="t('tip.copyType')" @click="copy && copy(b.type)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyType')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
             <td>
               <template v-if="b.dependencies.length">
                 <v-tooltip location="top">
@@ -53,12 +53,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 const q = ref('')
 

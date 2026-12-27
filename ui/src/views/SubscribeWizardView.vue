@@ -294,7 +294,7 @@ watch(() => props.modelValue, (val) => {
 :deep(.v-label) { font-weight: 600; }
 
 .ctx { font-size: 13.5px; color: var(--ink-2); margin: 2px 0 14px; }
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 6px 0; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 6px 0; }
 
 .step { padding: 12px 0; border-top: 1px solid var(--border); transition: opacity .2s; }
 .step:first-of-type { border-top: 0; }

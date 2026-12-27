@@ -292,7 +292,7 @@ onMounted(() => {
 .numfield input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 15px; font-weight: 600; min-width: 0; }
 .size { display: inline-flex; align-items: center; gap: 8px; }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); border: var(--border-w) var(--lj-border-style, solid) var(--border-c); border-top: 3px solid var(--card-tone, var(--border-c)); }

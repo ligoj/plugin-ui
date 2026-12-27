@@ -25,6 +25,7 @@
         </div>
         <button class="bug-x" :aria-label="t('common.close')" @click="close">
           <v-icon size="20">mdi-close</v-icon>
+          <v-tooltip activator="parent" location="bottom"><LjTip :title="t('common.close')" :text="t('tip.bugClose')" /></v-tooltip>
         </button>
       </header>
 

@@ -38,8 +38,9 @@
              subscriptions. Sits just left of the collapse toggle. -->
         <NodeStatusBadge v-if="hasStats" :node-stats="group.instanceStatus" :sub-stats="group.subStatus" :refreshing="!!group.refreshing"
           @refresh="(shift) => $emit('refresh-node', { key: group.key, subIds: group.subIds, kind: shift ? 'subscription' : 'node' })" />
-        <button class="chev" type="button" :aria-label="collapsed ? t('common.expandAll') : t('common.collapseAll')" @click.stop="$emit('toggle')">
+        <button class="chev" type="button" :aria-label="collapsed ? t('common.expandAll') : t('common.collapseAll')" :aria-expanded="String(!collapsed)" @click.stop="$emit('toggle')">
           <v-icon size="18">{{ collapsed ? 'mdi-chevron-down' : 'mdi-chevron-up' }}</v-icon>
+          <v-tooltip activator="parent" location="top"><LjTip :title="collapsed ? t('common.expandAll') : t('common.collapseAll')" :text="t(collapsed ? 'tip.groupExpand' : 'tip.groupCollapse')" /></v-tooltip>
         </button>
       </div>
       <div class="ch-row bottom">
@@ -73,7 +74,7 @@
           <span v-if="r.sub" class="rowact">
             <!-- Plugin-contributed row actions; the host never interprets the HTML. -->
             <PluginFeatures :subscription="r.sub" action="renderFeatures" />
-            <button v-if="cog && r.sub.id" class="rowcog" :title="t('common.actions')" @click.stop="$emit('rowmenu', { event: $event, sub: r.sub })">
+            <button v-if="cog && r.sub.id" class="rowcog" :aria-label="t('common.actions')" @click.stop="$emit('rowmenu', { event: $event, sub: r.sub })"><v-tooltip activator="parent" location="top"><LjTip :title="t('common.actions')" :text="t('tip.subscriptionActions')" /></v-tooltip>
               <v-icon size="16">mdi-dots-vertical</v-icon>
             </button>
           </span>

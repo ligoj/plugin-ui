@@ -31,11 +31,11 @@
           <v-btn :value="false" size="small">{{ t('system.logs.tail') }}</v-btn>
           <v-btn :value="true" size="small">{{ t('system.logs.full') }}</v-btn>
         </v-btn-toggle>
-        <button class="lj-iconbtn" :title="t('common.refresh')" :disabled="active.loading" @click="load(tab, true)"><v-icon size="18">mdi-refresh</v-icon></button>
-        <button class="lj-iconbtn" :class="{ on: wrap }" :title="t('system.logs.wrap')" @click="wrap = !wrap"><v-icon size="18">mdi-wrap</v-icon></button>
-        <button class="lj-iconbtn" :class="{ on: auto }" :title="t('system.logs.autoRefresh')" @click="auto = !auto"><v-icon size="18">mdi-autorenew</v-icon></button>
-        <button class="lj-iconbtn" :title="t('system.logs.bottom')" @click="scrollBottom"><v-icon size="18">mdi-arrow-down-bold</v-icon></button>
-        <a class="lj-iconbtn" :href="currentSource.url" :download="`${tab}.log`" :title="t('system.logs.download')"><v-icon size="18">mdi-download</v-icon></a>
+        <button class="lj-iconbtn" :aria-label="t('common.refresh')" :disabled="active.loading" @click="load(tab, true)"><v-icon size="18">mdi-refresh</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('common.refresh')" :text="t('tip.logRefresh')" /></v-tooltip></button>
+        <button class="lj-iconbtn" :class="{ on: wrap }" :aria-label="t('system.logs.wrap')" :aria-pressed="String(wrap)" @click="wrap = !wrap"><v-icon size="18">mdi-wrap</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.logs.wrap')" :text="t('tip.logWrap')" :meta="t(wrap ? 'tip.on' : 'tip.off')" /></v-tooltip></button>
+        <button class="lj-iconbtn" :class="{ on: auto }" :aria-label="t('system.logs.autoRefresh')" :aria-pressed="String(auto)" @click="auto = !auto"><v-icon size="18">mdi-autorenew</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.logs.autoRefresh')" :text="t('tip.logAuto')" :meta="t(auto ? 'tip.on' : 'tip.off')" /></v-tooltip></button>
+        <button class="lj-iconbtn" :aria-label="t('system.logs.bottom')" @click="scrollBottom"><v-icon size="18">mdi-arrow-down-bold</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.logs.bottom')" :text="t('tip.logBottom')" /></v-tooltip></button>
+        <a class="lj-iconbtn" :href="currentSource.url" :download="`${tab}.log`" :aria-label="t('system.logs.download')"><v-icon size="18">mdi-download</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.logs.download')" :text="t('tip.logDownload')" /></v-tooltip></a>
       </div>
 
       <div v-if="active.loading && !active.text" class="log-loading"><span class="mspin" /></div>
@@ -187,5 +187,5 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
 .log-view.wrap { white-space: pre-wrap; word-break: break-word; }
 
 a.lj-iconbtn { display: inline-grid; place-items: center; text-decoration: none; }
-.lj-iconbtn.on { background: rgba(var(--v-theme-primary), .16); color: rgb(var(--v-theme-primary)); }
+.lj-iconbtn.on { background: rgba(var(--v-theme-primary), .16); color: rgb(var(--v-theme-primary-text, var(--v-theme-primary))); }
 </style>

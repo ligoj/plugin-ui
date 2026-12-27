@@ -41,7 +41,7 @@
         <code class="ul-user">{{ item.user }}</code>
       </template>
       <template #cell.message="{ item }">
-        <span class="ul-msg" :title="item.message">{{ item.message }}</span>
+        <span class="ul-msg">{{ item.message }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.message')" :code="item.message" /></v-tooltip></span>
       </template>
       <template #cell.url="{ item }">
         <code v-if="item.url" class="ul-url">{{ item.url }}</code>
@@ -111,7 +111,7 @@ onMounted(() => {
 /* View-specific styling only — the header chrome and table come from the
    shared host components + the global `.lj-surface` class (ink, pill,
    radius, mono, surface, border vars). */
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .daterange { display: inline-flex; align-items: flex-end; gap: 12px; }
 .dr-field { display: flex; flex-direction: column; gap: 4px; }

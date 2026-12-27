@@ -94,5 +94,5 @@ async function confirm() {
 .pd-v { font-family: var(--mono); font-weight: 700; color: var(--ink); }
 .pd-remote { margin-top: 4px; }
 .pd-hint { margin: 2px 0 0 40px; font-size: 12.5px; color: var(--ink-3); }
-.pd-missing { margin: 12px 0 0; font-size: 12.5px; color: rgb(var(--v-theme-warning)); }
+.pd-missing { margin: 12px 0 0; font-size: 12.5px; color: rgb(var(--v-theme-warning-text, var(--v-theme-warning))); }
 </style>

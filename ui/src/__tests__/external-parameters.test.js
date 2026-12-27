@@ -97,7 +97,7 @@ describe('the value source menu of the parameter form', () => {
   const tip = (e) => e.element.closest('.tip')?.dataset.text ?? e.find('.tip').element.dataset.text
   // The rich tooltip body: its lines, and its sample values shown as code
   const body = (e) => e.element.closest('.tip')?.querySelector('.tip-body') ?? e.find('.tip-body').element
-  const lines = (e) => [...body(e).querySelectorAll('.rtip-line')].map((l) => l.textContent)
+  const lines = (e) => [...body(e).querySelectorAll('.lj-tip-line')].map((l) => l.textContent)
   const samples = (e) => [...body(e).querySelectorAll('code')].map((c) => c.textContent)
 
   it('is offered only for a text parameter with an allowed prefix, behind a dots button with a Vuetify tooltip', () => {
@@ -123,7 +123,7 @@ describe('the value source menu of the parameter form', () => {
     const text = lines(openbao)
     expect(text).toHaveLength(6)
     expect(text.join('\n')).toBe([t('wizard.params.sourceOpenBaoTip', { prefix: PREFIX, field: 'password' }).replaceAll('`', ''), t('wizard.params.sourceOpenBaoDelay', { delay: '5 minutes' })].join('\n'))
-    expect(body(openbao).querySelectorAll('.rtip-item')).toHaveLength(2)
+    expect(body(openbao).querySelectorAll('.lj-tip-item')).toHaveLength(2)
     // The sample values stand out of the text
     expect(samples(openbao)).toEqual(['path', 'password', 'path#field', PREFIX, `${PREFIX}/prod#token`])
   })
@@ -188,7 +188,7 @@ describe('the value source menu of the parameter form', () => {
     const icon = field(w, PASSWORD).find('.psource')
     expect(icon.attributes('icon')).toBe('mdi-shield-key-outline')
     expect(icon.attributes('title')).toBeUndefined()
-    expect(body(icon).querySelector('.rtip-title').textContent).toBe(t('wizard.params.sourceOpenBao'))
+    expect(body(icon).querySelector('.lj-tip-title').textContent).toBe(t('wizard.params.sourceOpenBao'))
     expect(lines(icon)).toEqual([t('wizard.params.sourceOpenBaoActive').replaceAll('`', '')])
     expect(samples(icon)).toEqual(['path', 'path#field'])
   })

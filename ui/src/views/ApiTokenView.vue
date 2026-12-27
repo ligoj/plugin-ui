@@ -62,7 +62,7 @@
     <!-- Freshly-created token value. -->
     <LjDialog v-model="createdDialog" :title="`${t('system.apiToken.newTokenLabel')} ${createdName}`" icon="mdi-key-plus" :max-width="540">
       <p class="hint"><v-icon size="16">mdi-information-outline</v-icon>{{ t('system.apiToken.newSaveHint', { showLabel: t('system.apiToken.show') }) }}</p>
-      <div class="secret"><code>{{ createdValue }}</code><button class="copy" :title="t('common.copy')" @click="doCopy(createdValue)"><v-icon size="16">mdi-content-copy</v-icon></button></div>
+      <div class="secret"><code>{{ createdValue }}</code><button class="copy" :aria-label="t('tip.copyToken')" @click="doCopy(createdValue)"><v-icon size="16">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('tip.copyToken')" :text="t('tip.copyTokenText')" /></v-tooltip></button></div>
       <template #footer>
         <LjButton @click="createdDialog = false">{{ t('system.apiToken.done') }}</LjButton>
       </template>
@@ -73,7 +73,7 @@
       <div class="secret" :class="{ loading: tokenLoading }">
         <span v-if="tokenLoading" class="mspin sm dark" aria-hidden="true" />
         <code v-else>{{ tokenValue }}</code>
-        <button v-if="!tokenLoading" class="copy" :title="t('common.copy')" @click="doCopy(tokenValue, true)"><v-icon size="16">mdi-content-copy</v-icon></button>
+        <button v-if="!tokenLoading" class="copy" :aria-label="t('tip.copyToken')" @click="doCopy(tokenValue, true)"><v-icon size="16">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('tip.copyToken')" :text="t('tip.copyTokenText')" /></v-tooltip></button>
       </div>
       <p v-if="copyDone" class="copied"><v-icon size="15">mdi-check-circle</v-icon>{{ t('system.apiToken.copyDone') }}</p>
       <template #footer>
@@ -214,7 +214,7 @@ onMounted(() => {
 .us-intro { margin: 0 0 8px; font-size: 13.5px; color: var(--ink-2); font-weight: 500; line-height: 1.5; }
 .us-ex { display: block; font-family: var(--mono); font-size: 12px; color: var(--ink-2); background: var(--pill); padding: 9px 12px; border-radius: 9px; overflow-x: auto; white-space: nowrap; }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .avatar-cell { display: flex; align-items: center; gap: 12px; }
 .kglyph { width: 34px; height: 34px; border-radius: var(--radius-sm); flex: none; display: grid; place-items: center; background: rgba(139, 92, 246, .13); color: #8b5cf6; }

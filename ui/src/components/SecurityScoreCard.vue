@@ -142,7 +142,7 @@ defineExpose({ load })
 .banner, .note, .errline { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; font-size: 13px; }
 .banner { padding: 8px 12px; border-radius: var(--radius-sm); font-weight: 600; color: color-mix(in srgb, #e4572e 80%, var(--ink)); background: color-mix(in srgb, #e4572e 12%, transparent); }
 .note { color: var(--ink-3); }
-.errline { font-weight: 600; color: rgb(var(--v-theme-error)); }
+.errline { font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); }
 
 .group { display: grid; grid-template-columns: 150px 1fr; gap: 0 16px; padding: 8px 0; border-top: 1px solid var(--border); }
 .group:first-of-type { border-top: 0; }

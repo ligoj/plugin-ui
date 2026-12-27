@@ -31,10 +31,10 @@
               <tbody>
                 <tr v-for="r in b.rows" :key="r.key">
                   <td>
-                    <div class="cc"><span class="cc-txt mono">{{ r.key }}</span><button class="cc-copy" title="Copy property" @click="copy && copy(r.key)"><v-icon size="13">mdi-content-copy</v-icon></button></div>
+                    <div class="cc"><span class="cc-txt mono">{{ r.key }}</span><button class="cc-copy" :aria-label="t('tip.copyProperty')" @click="copy && copy(r.key)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyProperty')" :text="t('tip.copyFull')" /></v-tooltip></button></div>
                   </td>
                   <td>
-                    <div v-if="r.value !== ''" class="cc"><code class="cc-txt dets">{{ r.value }}</code><button class="cc-copy" title="Copy value" @click="copy && copy(r.value)"><v-icon size="13">mdi-content-copy</v-icon></button></div>
+                    <div v-if="r.value !== ''" class="cc"><code class="cc-txt dets">{{ r.value }}</code><button class="cc-copy" :aria-label="t('tip.copyValue')" @click="copy && copy(r.value)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyValue')" :text="t('tip.copyFull')" /></v-tooltip></button></div>
                     <span v-else class="text-disabled">—</span>
                   </td>
                 </tr>
@@ -50,12 +50,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 const q = ref('')
 

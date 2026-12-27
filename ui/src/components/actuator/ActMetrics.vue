@@ -42,7 +42,7 @@
           <v-expansion-panel-title>
             <div class="pt mt-pt">
               <span class="mono cc-txt">{{ name }}</span>
-              <button class="cc-copy" title="Copy metric name" @click.stop="copy && copy(name)"><v-icon size="13">mdi-content-copy</v-icon></button>
+              <button class="cc-copy" :aria-label="t('tip.copyMetric')" @click.stop="copy && copy(name)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyMetric')" :text="t('tip.copyFull')" /></v-tooltip></button>
               <template v-if="values[name] && values[name].data">
                 <!-- Tags as a chip list -->
                 <span v-if="values[name].tags.length" class="mt-tags">
@@ -89,13 +89,14 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
   fetch: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 const q = ref('')
 const openPanels = ref([])

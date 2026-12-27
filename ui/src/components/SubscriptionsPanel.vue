@@ -72,7 +72,7 @@
         <template #actions="{ item }">
           <span v-if="item.sub" class="rowact">
             <PluginFeatures :subscription="item.sub" action="renderFeatures" />
-            <button v-if="cog && item.sub.id" class="rowcog" :title="t('common.actions')" @click.stop="$emit('rowmenu', { event: $event, sub: item.sub })"><v-icon size="16">mdi-dots-vertical</v-icon></button>
+            <button v-if="cog && item.sub.id" class="rowcog" :aria-label="t('common.actions')" @click.stop="$emit('rowmenu', { event: $event, sub: item.sub })"><v-icon size="16">mdi-dots-vertical</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('common.actions')" :text="t('tip.subscriptionActions')" /></v-tooltip></button>
           </span>
         </template>
       </LjDataTable>

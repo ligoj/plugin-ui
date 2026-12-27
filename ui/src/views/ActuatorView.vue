@@ -21,7 +21,8 @@
       <!-- Endpoint catalog -->
       <aside class="act-list">
         <div class="act-list-head">{{ t('system.actuator.endpoints') }}<span class="act-count">{{ endpoints.length }}</span></div>
-        <button v-for="ep in endpoints" :key="ep.name" class="act-ep" :class="{ on: selected === ep.name }" :title="ep.href" @click="select(ep)">
+        <button v-for="ep in endpoints" :key="ep.name" class="act-ep" :class="{ on: selected === ep.name }" @click="select(ep)">
+          <v-tooltip activator="parent" location="end"><LjTip :title="ep.label" :text="t('tip.endpointOpen')" :code="ep.href" /></v-tooltip>
           <span class="act-ep-ic"><v-icon size="18">{{ ep.icon }}</v-icon></span>
           <span class="act-ep-txt"><span class="act-ep-name">{{ ep.label }}</span><span class="act-ep-key">{{ ep.name }}</span></span>
         </button>
@@ -40,13 +41,13 @@
               <h3>{{ current.label }}</h3><code class="dh-href">{{ current.href }}</code>
             </div>
             <span class="sp" />
-            <button class="lj-iconbtn" :title="t('common.refresh')" :disabled="loadingDetail || isBinary || isWrite || isLogfile" @click="loadDetail(current)"><v-icon
-                size="18">mdi-refresh</v-icon></button>
-            <button v-if="rendererComponent" class="lj-iconbtn" :class="{ on: rawMode }" :title="rawMode ? t('system.actuator.prettyView') : t('system.actuator.rawView')"
-              :disabled="loadingDetail || detail == null" @click="rawMode = !rawMode"><v-icon size="18">{{ rawMode ? 'mdi-table-eye' : 'mdi-code-json' }}</v-icon></button>
-            <button class="lj-iconbtn" :title="t('system.actuator.download')" :disabled="loadingDetail || detail == null" @click="downloadJson"><v-icon size="18">mdi-download</v-icon></button>
-            <button class="lj-iconbtn" :title="t('system.actuator.copy')" :disabled="loadingDetail || detail == null" @click="copy(detailPretty, { message: t('system.actuator.copied') })"><v-icon
-                size="18">mdi-content-copy</v-icon></button>
+            <button class="lj-iconbtn" :aria-label="t('common.refresh')" :disabled="loadingDetail || isBinary || isWrite || isLogfile" @click="loadDetail(current)"><v-icon
+                size="18">mdi-refresh</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('common.refresh')" :text="t('tip.actuatorRefresh')" /></v-tooltip></button>
+            <button v-if="rendererComponent" class="lj-iconbtn" :class="{ on: rawMode }" :aria-label="rawMode ? t('system.actuator.prettyView') : t('system.actuator.rawView')"
+              :disabled="loadingDetail || detail == null" @click="rawMode = !rawMode"><v-icon size="18">{{ rawMode ? 'mdi-table-eye' : 'mdi-code-json' }}</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="rawMode ? t('system.actuator.prettyView') : t('system.actuator.rawView')" :text="t(rawMode ? 'tip.prettyViewText' : 'tip.rawViewText')" /></v-tooltip></button>
+            <button class="lj-iconbtn" :aria-label="t('system.actuator.download')" :disabled="loadingDetail || detail == null" @click="downloadJson"><v-icon size="18">mdi-download</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.actuator.download')" :text="t('tip.actuatorDownload')" /></v-tooltip></button>
+            <button class="lj-iconbtn" :aria-label="t('system.actuator.copy')" :disabled="loadingDetail || detail == null" @click="copy(detailPretty, { message: t('system.actuator.copied') })"><v-icon
+                size="18">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.actuator.copy')" :text="t('tip.actuatorCopy')" /></v-tooltip></button>
           </div>
 
           <!-- Binary / streaming endpoint: direct download instead of rendering -->
@@ -366,7 +367,7 @@ loadIndex()
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgb(var(--v-theme-warning));
+  color: rgb(var(--v-theme-warning-text, var(--v-theme-warning)));
   font-size: 13px;
   margin: 0 0 12px;
 }
@@ -459,7 +460,7 @@ loadIndex()
 
 .act-ep.on .act-ep-ic {
   background: rgba(var(--v-theme-secondary), .2);
-  color: rgb(var(--v-theme-secondary));
+  color: rgb(var(--v-theme-secondary-text, var(--v-theme-secondary)));
 }
 
 .act-ep-txt {
@@ -518,7 +519,7 @@ loadIndex()
   flex: none;
   border-radius: var(--radius-sm);
   background: rgba(var(--v-theme-secondary), .15);
-  color: rgb(var(--v-theme-secondary));
+  color: rgb(var(--v-theme-secondary-text, var(--v-theme-secondary)));
 }
 
 .dh-txt {
@@ -620,12 +621,12 @@ loadIndex()
   height: 64px;
   border-radius: var(--radius);
   background: rgba(var(--v-theme-primary), .12);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary-text, var(--v-theme-primary)));
 }
 
 .op-ic.danger {
   background: rgba(var(--v-theme-error), .12);
-  color: rgb(var(--v-theme-error));
+  color: rgb(var(--v-theme-error-text, var(--v-theme-error)));
 }
 
 .op-desc {
@@ -735,6 +736,6 @@ loadIndex()
 
 .lj-iconbtn.on {
   background: rgba(var(--v-theme-secondary), .18);
-  color: rgb(var(--v-theme-secondary));
+  color: rgb(var(--v-theme-secondary-text, var(--v-theme-secondary)));
 }
 </style>

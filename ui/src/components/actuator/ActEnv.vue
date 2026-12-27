@@ -33,10 +33,10 @@
               <thead><tr><th class="col-key">Key</th><th>Value</th><th class="col-origin">Origin</th></tr></thead>
               <tbody>
                 <tr v-for="p in s.properties" :key="p.key">
-                  <td><div class="cc"><span class="cc-txt mono">{{ p.key }}</span><button class="cc-copy" title="Copy key" @click="copy && copy(p.key)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+                  <td><div class="cc"><span class="cc-txt mono">{{ p.key }}</span><button class="cc-copy" :aria-label="t('tip.copyKey')" @click="copy && copy(p.key)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyKey')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
                   <td>
-                    <span v-if="p.sensitive" class="masked" title="Hidden (sensitive name)">••••••••</span>
-                    <div v-else-if="p.value !== ''" class="cc"><code class="cc-txt val">{{ p.value }}</code><button class="cc-copy" title="Copy value" @click="copy && copy(p.value)"><v-icon size="13">mdi-content-copy</v-icon></button></div>
+                    <span v-if="p.sensitive" class="masked">••••••••<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.masked')" :text="t('tip.maskedText')" /></v-tooltip></span>
+                    <div v-else-if="p.value !== ''" class="cc"><code class="cc-txt val">{{ p.value }}</code><button class="cc-copy" :aria-label="t('tip.copyValue')" @click="copy && copy(p.value)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyValue')" :text="t('tip.copyFull')" /></v-tooltip></button></div>
                     <span v-else class="text-disabled">—</span>
                   </td>
                   <td><span v-if="p.origin" class="origin">{{ p.origin }}</span><span v-else class="text-disabled">—</span></td>
@@ -54,12 +54,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 // Property names matching these are masked in the UI regardless of the backend.
 const SENSITIVE = /secret|key|password/i

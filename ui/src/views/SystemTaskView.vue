@@ -44,7 +44,7 @@
             <span class="card-label">{{ r.label }}</span>
             <span class="card-type" :class="`t-${r.type}`">{{ t('system.task.type.' + r.type) }}</span>
           </div>
-          <div class="bar" :title="''">
+          <div class="bar">
             <i class="seg succeeded" :style="{ width: pct(r.stats, 'succeeded') + '%' }" />
             <i class="seg running" :style="{ width: pct(r.stats, 'running') + '%' }" />
             <i class="seg failed" :style="{ width: pct(r.stats, 'failed') + '%' }" />
@@ -316,7 +316,7 @@ onMounted(() => {
 /* Chrome (header, dialog, table) comes from shared host components + the global
    `.lj-surface` utility (ink/card/pill/radius/mono vars). Only the runner cards,
    progress bar and task-cell bits are bespoke here. */
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 .loading { display: grid; place-items: center; padding: 48px 0; color: var(--ink-3); }
 .empty { color: var(--ink-3); text-align: center; padding: 40px 0; }
 
@@ -357,7 +357,7 @@ onMounted(() => {
 .schip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font); font-weight: 700; font-size: 11px; padding: 3px 9px; border-radius: 999px; }
 .schip.s-succeeded { color: #1d9d63; background: rgba(29, 157, 99, .13); }
 .schip.s-running { color: #d9701a; background: rgba(217, 112, 26, .13); }
-.schip.s-failed { color: rgb(var(--v-theme-error)); background: rgba(223, 77, 66, .12); }
+.schip.s-failed { color: rgb(var(--v-theme-error-text, var(--v-theme-error))); background: rgba(223, 77, 66, .12); }
 .author { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
 /* Scheduled tasks */
 .sbean { display: inline-flex; align-items: baseline; gap: 0; cursor: default; }

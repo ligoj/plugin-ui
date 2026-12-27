@@ -39,7 +39,7 @@
         <template #prepend-inner>
           <v-tooltip location="top" max-width="420">
             <template #activator="{ props: tip }"><v-icon v-bind="tip" class="psource" icon="mdi-shield-key-outline" size="small" /></template>
-            <RichTip :title="t('wizard.params.sourceOpenBao')" :text="t('wizard.params.sourceOpenBaoActive')" />
+            <LjTip :title="t('wizard.params.sourceOpenBao')" :text="t('wizard.params.sourceOpenBaoActive')" />
           </v-tooltip>
         </template>
         <template #append-inner><ParameterSourceMenu :parameter="p" :value="values[p.id]" @update="set(p, $event)" /></template>
@@ -67,7 +67,6 @@ import { ref } from 'vue'
 import { useI18nStore, LigojSelect, LigojTextField } from '@ligoj/host'
 import { typeKind, isTextParam, isPassword, isDeprecated, deprecationNotice, isEmptyValue, isExternal, externalValue, UNTOUCHED } from '../utils/pluginParams.js'
 import ParameterSourceMenu from './ParameterSourceMenu.vue'
-import RichTip from './RichTip.vue'
 
 defineProps({
   // [{ label, params }] from groupParameters()
@@ -119,6 +118,6 @@ function common(p) {
 .pfield-deprecated { margin-bottom: 4px; }
 .psecret :deep(input::placeholder) { font-style: italic; }
 .pstored { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; padding: 0 16px; font-size: 12px; color: var(--ink-3); }
-.pkeep { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-weight: 600; color: rgb(var(--v-theme-primary)); background: none; border: 0; padding: 0; cursor: pointer; }
+.pkeep { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-weight: 600; color: rgb(var(--v-theme-primary-text, var(--v-theme-primary))); background: none; border: 0; padding: 0; cursor: pointer; }
 .pkeep:hover { text-decoration: underline; }
 </style>

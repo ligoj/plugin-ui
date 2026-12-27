@@ -38,7 +38,7 @@
         <code class="hpath">{{ hookPath(item) || '—' }}</code>
       </template>
       <template #cell.command="{ item }">
-        <code class="hcmd" :title="item.command">{{ item.command }}</code>
+        <code class="hcmd">{{ item.command }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.command')" :code="item.command" /></v-tooltip></code>
       </template>
       <template #cell.delay="{ item }">
         <span v-if="item.delay === 0" class="dbadge sync"><v-icon size="13">mdi-flash</v-icon>{{ t('system.hook.sync') }}</span>
@@ -232,7 +232,7 @@ onMounted(() => {
    mono and card vars these rules read. */
 .sub b { color: var(--ink-2); font-family: var(--mono); }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 /* Table cells. */
 .hname { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink); word-break: break-all; }
@@ -245,7 +245,7 @@ onMounted(() => {
 .mchip.m-get { color: #1d9d63; background: rgba(29, 157, 99, .13); }
 .mchip.m-post { color: #2563eb; background: rgba(37, 99, 235, .13); }
 .mchip.m-put { color: #d9701a; background: rgba(217, 112, 26, .13); }
-.mchip.m-delete { color: rgb(var(--v-theme-error)); background: rgba(220, 38, 38, .12); }
+.mchip.m-delete { color: rgb(var(--v-theme-error-text, var(--v-theme-error))); background: rgba(220, 38, 38, .12); }
 .mchip.m-patch { color: #8b5cf6; background: rgba(139, 92, 246, .13); }
 
 /* Sync / async delay badge. */

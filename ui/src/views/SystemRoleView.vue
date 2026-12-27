@@ -78,7 +78,7 @@
           <div v-for="(a, i) in editForm.apiAuths" :key="a._k" class="api-row">
             <LigojTextField v-model="a.pattern" :placeholder="t('system.role.patternPlaceholder')" density="compact" variant="outlined" hide-details class="api-pat" />
             <LigojSelect v-model="a.method" :items="METHODS" :placeholder="t('system.role.methodAny')" density="compact" variant="outlined" hide-details clearable class="api-method" />
-            <button type="button" class="api-del" :aria-label="t('common.delete')" @click="editForm.apiAuths.splice(i, 1)"><v-icon size="18">mdi-close</v-icon></button>
+            <button type="button" class="api-del" :aria-label="t('tip.removeAuth')" @click="editForm.apiAuths.splice(i, 1)"><v-icon size="18">mdi-close</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('tip.removeAuth')" :text="t('tip.removeAuthText')" /></v-tooltip></button>
           </div>
           <button type="button" class="api-add" @click="editForm.apiAuths.push({ pattern: '', method: null, _k: ++rowKey })"><v-icon size="16">mdi-plus</v-icon><span>{{ t('system.role.addApi') }}</span></button>
           <div class="ed-hint">{{ t('system.role.patternsHint') }}</div>
@@ -314,7 +314,7 @@ onMounted(() => {
 .sbar { height: 6px; border-radius: 4px; background: var(--pill); overflow: hidden; }
 .sbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, white)); transition: width .5s cubic-bezier(.2, .7, .3, 1); }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .ac-name { font-family: var(--font); font-weight: 700; font-size: 14px; color: var(--ink); }
 .tokens { display: inline-flex; flex-wrap: wrap; gap: 5px; max-width: 420px; }

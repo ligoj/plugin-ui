@@ -32,7 +32,8 @@
         <div class="card-body">
           <div class="mem big">
             <div class="mem-top"><span class="mem-label">{{ t('system.info.memory') }}</span><span class="mem-val">{{ formatSize(memory.used) }} / {{ formatSize(memory.max) }}</span></div>
-            <div class="mem-bar" :title="memoryTooltip">
+            <div class="mem-bar">
+              <v-tooltip activator="parent" location="top"><LjTip :title="t('tip.memory')" :text="memoryTooltip" /></v-tooltip>
               <i class="seg used" :style="{ width: memory.pctUsed + '%' }" />
               <i class="seg committed" :style="{ width: memory.pctCommittedFree + '%' }" />
             </div>
@@ -70,7 +71,7 @@
       <section class="card" :style="{ '--c': '#8b5cf6' }">
         <div class="card-head"><span class="ch-ic"><v-icon size="20">mdi-account-key</v-icon></span><h3>{{ t('system.info.session') }}</h3></div>
         <div class="card-body">
-          <div class="frow"><span class="fk"><v-icon size="15">mdi-identifier</v-icon>{{ t('system.info.sessionId') }}</span><span class="fv mono ellip" :title="sessionId">{{ sessionId || '—' }}<button v-if="sessionId" class="copy" :title="t('system.info.copy')" @click="copy(sessionId)"><v-icon size="15">mdi-content-copy</v-icon></button></span></div>
+          <div class="frow"><span class="fk"><v-icon size="15">mdi-identifier</v-icon>{{ t('system.info.sessionId') }}</span><span class="fv mono ellip"><span>{{ sessionId || '—' }}<v-tooltip activator="parent" location="top"><LjTip :title="t('system.info.sessionId')" :code="sessionId || undefined" /></v-tooltip></span><button v-if="sessionId" class="copy" :aria-label="t('system.info.copy')" @click="copy(sessionId)"><v-tooltip activator="parent" location="top"><LjTip :title="t('system.info.copy')" :text="t('tip.copySession')" /></v-tooltip><v-icon size="15">mdi-content-copy</v-icon></button></span></div>
           <div class="frow"><span class="fk"><v-icon size="15">mdi-account-outline</v-icon>{{ t('system.info.sessionUser') }}</span><span class="fv mono">{{ auth.userName || '—' }}</span></div>
         </div>
       </section>
@@ -79,7 +80,7 @@
       <section class="card" :style="{ '--c': '#d9701a' }">
         <div class="card-head"><span class="ch-ic"><v-icon size="20">mdi-source-commit</v-icon></span><h3>{{ t('system.info.build') }}</h3></div>
         <div class="card-body">
-          <div class="frow"><span class="fk"><v-icon size="15">mdi-pound</v-icon>{{ t('system.info.buildNumber') }}</span><span class="fv mono"><span class="vtxt" :title="build.number">{{ build.number || '—' }}</span></span></div>
+          <div class="frow"><span class="fk"><v-icon size="15">mdi-pound</v-icon>{{ t('system.info.buildNumber') }}</span><span class="fv mono"><span class="vtxt">{{ build.number || '—' }}<v-tooltip activator="parent" location="top"><LjTip :title="t('system.info.buildNumber')" :code="build.number || undefined" /></v-tooltip></span></span></div>
           <div class="frow"><span class="fk"><v-icon size="15">mdi-clock-outline</v-icon>{{ t('system.info.buildTimestamp') }}</span><span class="fv mono">{{ build.timestamp || '—' }}</span></div>
           <div class="frow"><span class="fk"><v-icon size="15">mdi-clock-outline</v-icon>{{ t('system.info.buildDate') }}</span><span class="fv mono">{{ build.date || '—' }}</span></div>
           <div class="frow"><span class="fk"><v-icon size="15">mdi-tag-outline</v-icon>{{ t('system.info.buildVersion') }}</span><span class="fv mono">{{ build.version || '—' }}</span></div>
@@ -199,7 +200,7 @@ onMounted(() => {
    pill, radius, mono, surface, card and border vars these dashboard cards
    read. The `.mem-bar .seg` segments and `.mspin.sm` spinner here are
    bespoke (not the shared LjSegmented / button spinner). */
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }

@@ -128,7 +128,7 @@ const groups = computed(() => {
   display: grid;
   place-items: center;
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 16%, transparent);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary-text, var(--v-theme-primary)));
 }
 .frow {
   display: flex;

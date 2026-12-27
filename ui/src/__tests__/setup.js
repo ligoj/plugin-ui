@@ -5,6 +5,11 @@
 // shape). The stubs below match the host's setup.js so any future
 // component-mount test (LdapXyzView.vue, …) works without extra wiring.
 import { vi, beforeEach } from 'vitest'
+import { config } from '@vue/test-utils'
+// The host registers its rich tooltip content globally (main.js): plug-in templates use <LjTip> with no import
+import LjTip from '@/components/LjTip.vue'
+
+config.global.components = { ...config.global.components, LjTip }
 
 globalThis.fetch = vi.fn()
 

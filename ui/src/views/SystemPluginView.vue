@@ -86,10 +86,10 @@
           <v-tooltip activator="parent" location="top" max-width="420" :text="t('system.plugin.incompatibleTooltip', { version: hostVersion, missing: describeMissing(item.incompatible.missing) })" />
         </span>
         <!-- Version chips: actionable (cancel the staged version / install the new one) only with the API permission -->
-        <span v-if="item.latestLocalVersion && auth.isAllowedApi(PLUGIN_API, 'DELETE')" class="vchip local" :title="t('system.plugin.cancelLocal')" @click.stop="cancelLocal(item)">{{ item.latestLocalVersion }}<v-icon size="13">mdi-close</v-icon></span>
+        <span v-if="item.latestLocalVersion && auth.isAllowedApi(PLUGIN_API, 'DELETE')" class="vchip local" @click.stop="cancelLocal(item)">{{ item.latestLocalVersion }}<v-icon size="13">mdi-close</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('system.plugin.cancelLocal')" :text="t('tip.cancelLocalText', { version: item.latestLocalVersion })" /></v-tooltip></span>
         <span v-else-if="item.latestLocalVersion" class="vchip local static">{{ item.latestLocalVersion }}</span>
         <template v-if="item.newVersion && item.newVersion !== item.latestLocalVersion">
-          <span v-if="auth.isAllowedApi(PLUGIN_API, 'POST')" class="vchip up" :title="t('system.plugin.upgradeAvailable')" @click.stop="installOne(item.artifact)"><v-icon size="13">mdi-arrow-up</v-icon>{{ item.newVersion }}</span>
+          <span v-if="auth.isAllowedApi(PLUGIN_API, 'POST')" class="vchip up" @click.stop="installOne(item.artifact)"><v-icon size="13">mdi-arrow-up</v-icon>{{ item.newVersion }}<v-tooltip activator="parent" location="top"><LjTip :title="t('tip.upgradeAvailable')" :text="t('tip.upgradeText', { version: item.newVersion })" /></v-tooltip></span>
           <span v-else class="vchip up static"><v-icon size="13">mdi-arrow-up</v-icon>{{ item.newVersion }}</span>
         </template>
       </template>
@@ -117,7 +117,7 @@
            a restart like an installation or a removal — and the deletion. A
            plug-in scheduled for removal only shows the indicator. -->
       <template #actions="{ item }">
-        <v-icon v-if="item.deleted" class="deleted" size="18" color="warning" :title="t('system.plugin.deletionScheduled')">mdi-cancel</v-icon>
+        <v-icon v-if="item.deleted" class="deleted" size="18" color="warning" :aria-label="t('system.plugin.deletionScheduled')">mdi-cancel<v-tooltip activator="parent" location="top"><LjTip :title="t('system.plugin.deletionScheduled')" :text="t('tip.deletionScheduledText')" /></v-tooltip></v-icon>
         <RowActionsCog v-else-if="auth.isAllowedApi(PLUGIN_API, 'PUT') || (!item.embedded && auth.isAllowedApi(PLUGIN_API, 'DELETE'))">
           <button v-if="auth.isAllowedApi(PLUGIN_API, 'PUT')" :disabled="!canToggle(item) || togglingKey === item.artifact" :class="{ embedded: item.embedded }" @click="toggleEnabled(item)">
             <v-progress-circular v-if="togglingKey === item.artifact" size="18" width="2" indeterminate />
@@ -615,7 +615,7 @@ onMounted(() => {
 .sbar.multi i { border-radius: 3px; min-width: 4px; cursor: help; }
 
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 /* table cells */
 .avatar-cell { display: flex; align-items: center; gap: 12px; }
@@ -636,7 +636,7 @@ onMounted(() => {
 .restart-msg { font-family: var(--font); font-weight: 700; font-size: 15px; color: var(--ink); margin: 0; }
 .restart-sub { font-size: 12.5px; color: var(--ink-3); margin: 0; }
 .restart-elapsed { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
-.restart-warn { color: rgb(var(--v-theme-warning)); display: grid; place-items: center; }
+.restart-warn { color: rgb(var(--v-theme-warning-text, var(--v-theme-warning))); display: grid; place-items: center; }
 
 /* Code-signature / vendor cell. */
 .sig { display: inline-flex; align-items: center; gap: 6px; }
@@ -666,7 +666,7 @@ onMounted(() => {
 .vchip.up { color: #1d9d63; background: rgba(29, 157, 99, .14); }
 .vchip.incompatible { color: #c62828; background: rgba(229, 72, 77, .14); cursor: default; }
 /* Danger accent for the inline delete trigger (base `.lj-iconbtn` is global). */
-.lj-iconbtn.danger:hover { background: rgba(var(--v-theme-error), .1); color: rgb(var(--v-theme-error)); }
+.lj-iconbtn.danger:hover { background: rgba(var(--v-theme-error), .1); color: rgb(var(--v-theme-error-text, var(--v-theme-error))); }
 
 /* Install progress bar inside the dialog body (--pill comes from the
    LjDialog card's `.lj-surface`). */

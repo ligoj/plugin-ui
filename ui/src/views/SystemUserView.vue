@@ -257,7 +257,7 @@ onMounted(() => {
 .sbar { height: 6px; border-radius: 4px; background: var(--pill); overflow: hidden; }
 .sbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, white)); transition: width .5s cubic-bezier(.2, .7, .3, 1); }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 .ulogin { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink); }
 .uname { font-family: var(--font); font-weight: 600; font-size: 13.5px; color: var(--ink); }

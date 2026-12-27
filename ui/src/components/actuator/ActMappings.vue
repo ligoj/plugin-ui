@@ -31,7 +31,7 @@
                 <v-chip v-else size="x-small" color="grey" variant="tonal" label>ALL</v-chip>
               </td>
               <td class="mono path">{{ r.path }}</td>
-              <td class="mono handler" :title="r.handler">{{ r.handler }}</td>
+              <td class="mono handler">{{ r.handler }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.handler')" :code="r.handler" /></v-tooltip></td>
             </tr>
             <tr v-if="!filteredRoutes.length"><td colspan="3" class="text-disabled pa-3">No matching route.</td></tr>
           </tbody>
@@ -45,7 +45,7 @@
           <tbody>
             <tr v-for="f in filters" :key="f.key">
               <td>{{ f.name }}</td>
-              <td class="mono handler" :title="f.className">{{ f.className }}</td>
+              <td class="mono handler">{{ f.className }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.class')" :code="f.className" /></v-tooltip></td>
             </tr>
           </tbody>
         </v-table>
@@ -56,9 +56,10 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({ data: { type: [Object, Array, String], default: null } })
+const { t } = useI18nStore()
 
 const q = ref('')
 

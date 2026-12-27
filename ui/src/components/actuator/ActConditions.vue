@@ -35,7 +35,7 @@
             <thead><tr><th class="col-name">Bean / class</th><th class="col-cond">Condition</th><th>Message</th><th v-if="multiCtx" class="col-ctx">Context</th></tr></thead>
             <tbody>
               <tr v-for="(r, i) in filteredPositive" :key="`p-${r.ctx}-${r.name}-${i}`">
-                <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" title="Copy bean / class" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+                <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" :aria-label="t('tip.copyName')" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyName')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
                 <td class="mono">{{ r.condition || '—' }}</td>
                 <td><span v-if="r.message" class="msg">{{ r.message }}</span><span v-else class="text-disabled">—</span></td>
                 <td v-if="multiCtx" class="mono text-disabled">{{ r.ctx }}</td>
@@ -50,7 +50,7 @@
             <thead><tr><th class="col-name">Bean / class</th><th class="col-cond">Condition</th><th>Message</th><th v-if="multiCtx" class="col-ctx">Context</th></tr></thead>
             <tbody>
               <tr v-for="(r, i) in filteredNegative" :key="`n-${r.ctx}-${r.name}-${i}`">
-                <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" title="Copy bean / class" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon></button></div></td>
+                <td><div class="cc"><span class="cc-txt mono">{{ r.name }}</span><button class="cc-copy" :aria-label="t('tip.copyName')" @click="copy && copy(r.name)"><v-icon size="13">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.copyName')" :text="t('tip.copyFull')" /></v-tooltip></button></div></td>
                 <td class="mono">{{ r.condition || '—' }}</td>
                 <td><span v-if="r.message" class="msg">{{ r.message }}</span><span v-else class="text-disabled">—</span></td>
                 <td v-if="multiCtx" class="mono text-disabled">{{ r.ctx }}</td>
@@ -66,12 +66,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
 })
+const { t } = useI18nStore()
 
 const q = ref('')
 const tab = ref('positive')

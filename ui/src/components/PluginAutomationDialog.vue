@@ -144,9 +144,9 @@ watch(() => form.checkEnabled, (v) => { if (!v) form.updateEnabled = false })
 .au-cron { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
 .au-expr { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(var(--v-theme-on-surface), .06); cursor: help; }
 .au-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 12.5px; opacity: .8; }
-.au-updates { color: rgb(var(--v-theme-warning)); font-weight: 600; opacity: 1; }
+.au-updates { color: rgb(var(--v-theme-warning-text, var(--v-theme-warning))); font-weight: 600; opacity: 1; }
 .au-text, .au-note { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; }
-.au-risk-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 700; color: rgb(var(--v-theme-warning)); }
+.au-risk-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 700; color: rgb(var(--v-theme-warning-text, var(--v-theme-warning))); }
 .au-risks { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.5; }
 .au-note { opacity: .8; }
 /* Same toggle as the plug-in view */

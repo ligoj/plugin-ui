@@ -615,7 +615,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: rgb(var(--v-theme-error));
+  color: rgb(var(--v-theme-error-text, var(--v-theme-error)));
   margin: 0 0 14px;
 }
 

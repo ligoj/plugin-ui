@@ -18,7 +18,7 @@
     </template>
     <v-list density="compact" class="psource-menu">
       <v-list-item v-for="s in sources" :key="s.id" :active="s.id === current" :prepend-icon="s.icon" :title="t(s.label)" color="primary" @click="choose(s)">
-        <v-tooltip activator="parent" location="start" max-width="420"><RichTip :text="s.tip" /></v-tooltip>
+        <v-tooltip activator="parent" location="start" max-width="420"><LjTip :text="s.tip" /></v-tooltip>
         <template v-if="s.id === current" #append><v-icon size="small">mdi-check</v-icon></template>
       </v-list-item>
     </v-list>
@@ -29,7 +29,6 @@
 import { computed, mergeProps } from 'vue'
 import { useAuthStore, useI18nStore } from '@ligoj/host'
 import { EXTERNAL_MASTER, isExternal, externalValue } from '../utils/pluginParams.js'
-import RichTip from './RichTip.vue'
 
 const props = defineProps({
   // The text parameter, carrying `externalPrefix`

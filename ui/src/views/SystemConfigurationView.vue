@@ -47,7 +47,7 @@
         <div class="cfield result">
           <v-icon size="17" class="cf-ic">mdi-key-variant</v-icon>
           <input :value="encrypted" type="text" readonly :placeholder="t('system.config.encryptResult')" />
-          <button v-if="encrypted" class="cf-copy" :title="t('common.copy')" @click="copyResult"><v-icon size="16">mdi-content-copy</v-icon></button>
+          <button v-if="encrypted" class="cf-copy" :aria-label="t('common.copy')" @click="copyResult"><v-icon size="16">mdi-content-copy</v-icon><v-tooltip activator="parent" location="top"><LjTip :title="t('common.copy')" :text="t('tip.copyEncrypted')" /></v-tooltip></button>
         </div>
       </div>
     </div>
@@ -61,7 +61,7 @@
       </template>
       <template #cell.value="{ item }">
         <span v-if="item.secured" class="masked">•••••••••</span>
-        <code v-else class="cval" :title="item.value">{{ item.value }}</code>
+        <code v-else class="cval">{{ item.value }}<v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="t('tip.value')" :code="item.value" /></v-tooltip></code>
       </template>
       <template #cell.source="{ item }">
         <span class="srcpill">
@@ -385,7 +385,7 @@ onMounted(() => {
 .cf-copy { border: 0; background: transparent; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; padding: 4px; border-radius: 7px; }
 .cf-copy:hover { color: var(--accent); background: var(--hover); }
 
-.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error)); margin: 0 0 14px; }
+.errline { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(var(--v-theme-error-text, var(--v-theme-error))); margin: 0 0 14px; }
 
 /* Table cells. */
 .kname { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink); word-break: break-all; }

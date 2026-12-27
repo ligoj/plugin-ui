@@ -32,7 +32,8 @@
             <tr class="row-head" @click="toggle(t.key)">
               <td>
                 <v-btn :icon="expanded.has(t.key) ? 'mdi-chevron-down' : 'mdi-chevron-right'"
-                  size="x-small" variant="text" :disabled="!t.stackTrace.length" @click.stop="toggle(t.key)" />
+                  size="x-small" variant="text" :disabled="!t.stackTrace.length" :aria-label="i18n.t(expanded.has(t.key) ? 'tip.hideStack' : 'tip.showStack')"
+                  @click.stop="toggle(t.key)"><v-tooltip activator="parent" location="top" :eager="false"><LjTip :title="i18n.t(expanded.has(t.key) ? 'tip.hideStack' : 'tip.showStack')" :text="i18n.t('tip.stackText')" /></v-tooltip></v-btn>
               </td>
               <td class="mono">
                 {{ t.threadName || '—' }}
@@ -56,9 +57,10 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { LigojTextField } from '@ligoj/host'
+import { LigojTextField, useI18nStore } from '@ligoj/host'
 
 const props = defineProps({ data: { type: [Object, Array, String], default: null } })
+const i18n = useI18nStore()
 
 const q = ref('')
 const expanded = ref(new Set())
