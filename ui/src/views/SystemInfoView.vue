@@ -5,7 +5,8 @@
   JSESSIONID cookie + auth for the session; PUT rest/system/timezone/{type} to
   edit a time zone) onto the shared chrome: breadcrumb-chip header and a grid
   of cards — System (segmented memory bar + cpu + dates), Time zone
-  (editable), Session (id + user) and Build. Read-only except the time zones.
+  (editable), Session (id + user), Build, and Security (SecurityScoreCard, for the users
+  allowed to GET rest/system/security/score). Read-only except the time zones.
 -->
 <template>
   <div class="sysinfo lj-surface">
@@ -87,6 +88,9 @@
           </button>
         </div>
       </section>
+
+      <!-- Security score -->
+      <SecurityScoreCard v-if="auth.isAllowedApi('rest/system/security/score', 'GET')" ref="security" />
     </div>
   </div>
 </template>
@@ -95,6 +99,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApi, useAppStore, useAuthStore, useClipboard, useI18nStore, APP_BASE, LjPageHeader, LjButton } from '@ligoj/host'
+import SecurityScoreCard from '../components/SecurityScoreCard.vue'
 
 const router = useRouter()
 const api = useApi()
@@ -105,6 +110,7 @@ const t = i18n.t
 const { copy } = useClipboard()
 
 const error = ref(null)
+const security = ref(null)
 const updatingTz = ref(null)
 const cpu = ref('')
 const dateIso = ref('')
@@ -176,8 +182,13 @@ async function saveTimeZone(type, value) {
   } catch { /* silent — field keeps the user's edit */ } finally { updatingTz.value = null }
 }
 
+function refreshAll() {
+  load()
+  security.value?.load()
+}
+
 onMounted(() => {
-  app.setBreadcrumbs(() => [{ title: t('nav.home'), to: '/' }, { title: t('system.breadcrumb') }, { title: t('system.info.title') }], { refresh: load })
+  app.setBreadcrumbs(() => [{ title: t('nav.home'), to: '/' }, { title: t('system.breadcrumb') }, { title: t('system.info.title') }], { refresh: refreshAll })
   load()
 })
 </script>
