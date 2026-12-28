@@ -104,6 +104,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { LigojTextField, useI18nStore } from '@ligoj/host'
+import { useSearchLink } from '../../useDeepLink.js'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
@@ -114,6 +115,8 @@ const props = defineProps({
 const { t } = useI18nStore()
 
 const q = ref('')
+// Deep link: /system/information/actuator/loggers?q=org.ligoj
+useSearchLink(q)
 const desc = ref(false)
 const busy = reactive({})
 // Confirmation snackbar shown after a successful runtime level change.

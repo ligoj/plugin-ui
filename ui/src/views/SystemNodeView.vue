@@ -138,6 +138,7 @@ import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjBut
 import NodeEditDialog from './NodeEditDialog.vue'
 import RowActionsCog from '../components/RowActionsCog.vue'
 import { useClientTable } from '../useClientTable.js'
+import { useDialogLink } from '../useDeepLink.js'
 import SubscriptionStatus from '../components/SubscriptionStatus.vue'
 import NodeStatusBadge from '../components/NodeStatusBadge.vue'
 import CredentialExpiryChip from '../components/CredentialExpiryChip.vue'
@@ -342,6 +343,7 @@ async function load() {
   try { const d = await api.get('rest/node?status=true&rows=1000'); items.value = Array.isArray(d) ? d : (d?.data || []) }
   catch { error.value = t('common.loadError') }
   loading.value = false
+  nodeLink.ready()
 }
 
 const createDialog = ref(false)
@@ -357,6 +359,14 @@ function startCreateInstance(tool) { createSeed.value = { service: tool.refined,
 // parameters to update, so a row click on them is a no-op.
 function startEdit(item) { if (!isInstance(item)) return; editTarget.value = item; editDialog.value = true }
 function onSaved() { load() }
+// Deep link: /system/node?id=service:scm:git:main opens this instance. A service, a tool or a feature has no dialog:
+// the list shows the nodes of its type.
+const nodeLink = useDialogLink('id', editDialog, (id) => {
+  const node = items.value.find((n) => n.id === id)
+  if (!node) return
+  if (isInstance(node)) startEdit(node)
+  else filter.value = FILTERS.value.some((f) => f.id === nodeType(node)) ? nodeType(node) : 'all'
+})
 
 // Status refresh — a single tool node (row action) or every node (tools cog).
 // Both POST NodeResource's status/refresh endpoints then reload, so the new

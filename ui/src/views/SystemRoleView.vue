@@ -103,6 +103,7 @@ import { ref, computed, onMounted } from 'vue'
 import { LigojTextField, LigojCombobox, useApi, useAppStore, useAuthStore, useI18nStore, LigojSelect } from '@ligoj/host'
 import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjSearch, LjDialog, LjAvailabilityField, ApiVerifyDialog } from '@ligoj/host'
 import RowActionsCog from '../components/RowActionsCog.vue'
+import { useDialogLink } from '../useDeepLink.js'
 
 const api = useApi()
 const app = useAppStore()
@@ -214,6 +215,7 @@ async function load() {
     items.value = rows
   } catch { error.value = t('common.loadError') }
   loading.value = false
+  roleLink.ready()
 }
 
 /* create / edit */
@@ -240,6 +242,11 @@ function openEdit(item) {
   }
   editDialog.value = true
 }
+// Deep link: /system/role?name=ADMIN
+const roleLink = useDialogLink('name', editDialog, (name) => {
+  const role = items.value.find((r) => r.name === name)
+  if (role) openEdit(role)
+})
 async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return

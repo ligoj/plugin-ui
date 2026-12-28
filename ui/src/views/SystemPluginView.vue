@@ -14,6 +14,7 @@
         <b>{{ rows.length }}</b> {{ t('system.plugin.countLabel') }}
       </template>
       <template #actions>
+        <LjSearch v-model="query" :placeholder="t('system.plugin.searchPlaceholder')" />
         <!-- Plug-in automation: scheduled check, automatic download, maintenance
              window (PluginAutomationDialog, rest/system/plugin/schedule). -->
         <LjButton v-if="auth.isAllowedApi('rest/system/plugin/schedule', 'PUT')" variant="ghost" icon="mdi-calendar-clock" @click="automationOpen = true">{{ t('system.plugin.automation') }}
@@ -65,7 +66,7 @@
 
     <p v-if="error" class="errline"><v-icon size="16">mdi-alert-outline</v-icon>{{ error }}</p>
 
-    <LjDataTable :headers="headers" :items="rows" :items-length="rows.length" :loading="loading" item-value="id" default-sort="name" :empty-text="t('common.noData')" filename="system-plugins.csv">
+    <LjDataTable :headers="headers" :items="shownRows" :items-length="shownRows.length" :loading="loading" item-value="id" default-sort="name" :empty-text="t('common.noData')" filename="system-plugins.csv">
       <template #cell.name="{ item }">
         <div class="avatar-cell">
           <span v-if="item.node" class="logo-tile" :style="{ '--tool': toolColor(item.node, item.name) }"><NodeIcon :node="item.node" /></span>
@@ -208,8 +209,9 @@ import { LigojTextField, useApi, useAppStore, useAuthStore, useErrorStore, useI1
 import PluginAutomationDialog from '../components/PluginAutomationDialog.vue'
 import { toolColor } from '../toolColor.js'
 import RowActionsCog from '../components/RowActionsCog.vue'
+import { useSearchLink } from '../useDeepLink.js'
 import { formatInstant } from '../pluginUpdates.js'
-import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjDialog, LjStatus, LigojAutocomplete } from '@ligoj/host'
+import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjSearch, LjDialog, LjStatus, LigojAutocomplete } from '@ligoj/host'
 import { statusHeader } from '../useUiHelpers.js'
 import { pluginState, togglePath } from '../pluginToggle.js'
 import { pluginStats, pct, TYPES, STATES, SIGNATURES } from '../pluginStats.js'
@@ -288,6 +290,14 @@ const rows = computed(() => items.value.map((it) => {
     signature: it.signature ? { ...it.signature, status: String(it.signature.status || 'UNSIGNED').toUpperCase() } : null,
   }
 }))
+
+/* Search on the name, the artifact and the key. Deep link: /system/plugin?q=service:scm:git */
+const query = ref('')
+useSearchLink(query)
+const shownRows = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return q ? rows.value.filter((r) => [r.name, r.artifact, r.key].some((f) => f.toLowerCase().includes(q))) : rows.value
+})
 
 /* Code-signature presentation: icon/color per status + signer CN extraction. */
 const SIGNATURE_META = {

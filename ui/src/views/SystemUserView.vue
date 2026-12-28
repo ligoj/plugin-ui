@@ -71,6 +71,8 @@
     <!-- Create / edit dialog (shared chrome). -->
     <LjDialog v-model="editDialog" :guard="editForm" :title="editTarget ? t('system.user.editTitle') : t('system.user.newTitle')" icon="mdi-account" :max-width="540">
       <v-form ref="formRef" @submit.prevent="save">
+        <!-- Opened by a link for a login without an account, such as an administrator who has never signed in -->
+        <p v-if="linked" class="no-account"><v-icon size="16">mdi-information-outline</v-icon>{{ t('system.user.noAccount') }}</p>
         <LjAvailabilityField v-model="editForm.login" v-model:taken="loginTaken" endpoint="system/user/roles" field="login" :enabled="!editTarget"
           prepend-inner-icon="mdi-account" :label="t('system.user.fieldLogin')" :disabled="!!editTarget" class="mb-3" autofocus />
         <!-- IAM details sharing the same login (when available): read-only,
@@ -86,9 +88,9 @@
         </fieldset>
         <LigojAutocomplete v-model="editForm.roles" :label="t('system.user.fieldRoles')" prepend-inner-icon="mdi-shield-account-outline" :items="allRoles" item-value="id" item-title="name"
           multiple chips closable-chips variant="outlined" :rules="[rules.requiredArray]" :hint="t('system.user.rolesHint')" persistent-hint />
-        <p v-if="federatedRoles(editTarget).length" class="federated-hint">
+        <p v-if="editFederatedRoles.length" class="federated-hint">
           <v-icon size="14">mdi-account-group-outline</v-icon>{{ t('system.user.federatedRoles') }}
-          <span v-for="r in federatedRoles(editTarget)" :key="'f-' + r.name" class="rchip rchip--federated">{{ r.name }}<v-tooltip activator="parent" location="top">{{ t('system.user.federatedRoleBefore') }}<strong class="tt-group">{{ r.id }}</strong>{{ t('system.user.federatedRoleAfter') }}</v-tooltip></span>
+          <span v-for="r in editFederatedRoles" :key="'f-' + r.name" class="rchip rchip--federated">{{ r.name }}<v-tooltip activator="parent" location="top">{{ t('system.user.federatedRoleBefore') }}<strong class="tt-group">{{ r.id }}</strong>{{ t('system.user.federatedRoleAfter') }}</v-tooltip></span>
         </p>
       </v-form>
       <template #footer="{ close }">
@@ -104,11 +106,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, toRaw } from 'vue'
 import { LigojTextField, useApi, useAppStore, useAuthStore, useDataTable, useI18nStore } from '@ligoj/host'
 import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjSearch, LjDialog, LjAvailabilityField, LigojAutocomplete, ApiVerifyDialog } from '@ligoj/host'
 import RowActionsCog from '../components/RowActionsCog.vue'
-import { appliesTo, federatedRoles, hasAnyRole, roleNames } from '../systemUserRoles.js'
+import { useDialogLink } from '../useDeepLink.js'
+import { appliesTo, federatedRoles, grantedRoles, hasAnyRole, roleNames } from '../systemUserRoles.js'
 
 const api = useApi()
 const app = useAppStore()
@@ -116,6 +119,7 @@ const auth = useAuthStore()
 // API-permission gates (v-if auth.isAllowedApi) of the actions
 const USER_API = 'rest/system/user'
 const ROLES_API = 'rest/system/security/role/withAuth'
+const IDENTITY_API = 'rest/service/id/user'
 const i18n = useI18nStore()
 const t = i18n.t
 
@@ -149,7 +153,7 @@ const stats = computed(() => [
   { key: 'roles', label: t('system.user.statRoles'), icon: 'mdi-shield-account-outline', color: '#8b5cf6', value: allRoles.value.length, pct: 100 },
 ])
 
-function loadData(options) { lastOptions = options; dt.load(options) }
+async function loadData(options) { lastOptions = options; await dt.load(options); userLink.ready() }
 function onSearch() {
   clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => dt.load({ page: 1, itemsPerPage: lastOptions.itemsPerPage || 25, sortBy: lastOptions.sortBy }), 300)
@@ -170,22 +174,52 @@ const editTarget = ref(null)
 const editForm = ref({ login: '', roles: [] })
 const loginTaken = ref(false)
 const saving = ref(false)
+// The user named by a link and having no account yet, with what the identity provider tells
+const linked = ref(null)
 // IAM details of the edited user (read-only in the dialog), or null when
 // creating or when the login has no IAM entry.
 const editDetails = computed(() => {
-  const it = editTarget.value
+  const it = editTarget.value ?? linked.value
   return it && (it.firstName || it.lastName || (it.mails || []).length) ? it : null
 })
+const editFederatedRoles = computed(() => (linked.value ? grantedRoles(linked.value.groups, allRoles.value) : federatedRoles(editTarget.value)))
 function openNew() {
   editTarget.value = null
+  linked.value = null
   editForm.value = { login: '', roles: [] }
   editDialog.value = true
 }
+/** The accounts are created at the first sign-in: before it, only the identity provider knows the user. */
+async function openLinked(login) {
+  openNew()
+  editForm.value.login = login
+  const user = { login }
+  linked.value = user
+  if (!auth.isAllowedApi(IDENTITY_API, 'GET')) return
+  const identity = await api.get(`${IDENTITY_API}/${encodeURIComponent(login)}`, { silent: true }).catch(() => null)
+  // Another dialog may be open since
+  if (identity && toRaw(linked.value) === user) linked.value = { ...identity, login }
+}
 function openEdit(item) {
+  linked.value = null
   editTarget.value = item
   editForm.value = { login: item.login, roles: (item.roles || []).map((r) => r.id) }
   editDialog.value = true
 }
+// Deep link: /system/user?login=jdoe. The server pages the list: search the login, then open its user. A login without
+// an account opens too, and the list is no more filtered: it would be empty.
+const userLink = useDialogLink('login', editDialog, async (login) => {
+  if (dt.search.value !== login) {
+    dt.search.value = login
+    await dt.load({ ...lastOptions, page: 1 })
+  }
+  const user = dt.items.value.find((u) => u.login === login)
+  if (user) return openEdit(user)
+  openLinked(login)
+  dt.search.value = ''
+  dt.load({ ...lastOptions, page: 1 })
+})
+dt.search.value = userLink.value()
 async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return
@@ -263,6 +297,9 @@ onMounted(() => {
 .uname { font-family: var(--font); font-weight: 600; font-size: 13.5px; color: var(--ink); }
 .umail { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); text-decoration: none; }
 .umail:hover { color: var(--accent); text-decoration: underline; }
+
+.no-account { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 14px; font-size: 13px; line-height: 1.45; letter-spacing: 0; color: var(--ink-2); }
+.no-account :deep(.v-icon) { flex: none; margin-top: 1px; }
 
 /* Read-only IAM details in the edit dialog: framed in a fieldset so they
    read as one informational group, with the identity-provider source notice

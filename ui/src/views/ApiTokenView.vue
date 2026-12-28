@@ -93,6 +93,7 @@ import { LigojTextField, useApi, useAppStore, useAuthStore, useI18nStore, useCli
 import { useClientTable } from '../useClientTable.js'
 import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjSearch, LjDialog } from '@ligoj/host'
 import RowActionsCog from '../components/RowActionsCog.vue'
+import { useSearchLink } from '../useDeepLink.js'
 
 const api = useApi()
 const app = useAppStore()
@@ -109,6 +110,8 @@ const rows = ref([])
 const loading = ref(false)
 const error = ref(null)
 const query = ref('')
+// Deep link: /api/token?q=name
+useSearchLink(query)
 
 const headers = computed(() => [
   { key: 'name', label: t('system.apiToken.headerName'), sortable: true, icon: 'mdi-key-outline' },

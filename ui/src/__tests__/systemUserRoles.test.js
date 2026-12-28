@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { appliesTo, federatedRoles, hasAnyRole, roleNames } from '../systemUserRoles.js'
+import { appliesTo, federatedRoles, grantedRoles, hasAnyRole, roleNames } from '../systemUserRoles.js'
 
 const user = { login: 'u', roles: [{ id: 1, name: 'ADMIN' }], federatedRoles: [{ id: 'hr-api', name: 'HR-API' }] }
 
@@ -24,5 +24,13 @@ describe('systemUserRoles', () => {
     expect(appliesTo({ id: 1, name: 'ADMIN' }, user)).toBe(true)
     expect(appliesTo({ id: 7, name: 'HR-API' }, user)).toBe(true)
     expect(appliesTo({ id: 9, name: 'USER' }, user)).toBe(false)
+  })
+
+  it('computes the roles granted by the groups: exact name, then upper and lower case, once each', () => {
+    const roles = [{ id: 1, name: 'HR-API' }, { id: 2, name: 'hr-api' }, { id: 3, name: 'Exact' }, { id: 4, name: 'Other' }]
+    expect(grantedRoles(['Exact', 'Hr-Api', 'hr-api', 'none'], roles)).toEqual([
+      { id: 'Exact', name: 'Exact' }, { id: 'Hr-Api', name: 'HR-API' }, { id: 'Hr-Api', name: 'hr-api' },
+    ])
+    expect(grantedRoles(undefined, roles)).toEqual([])
   })
 })

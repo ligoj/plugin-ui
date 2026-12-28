@@ -56,7 +56,7 @@
 
     <v-expand-transition>
       <div v-show="!collapsed" class="mini">
-        <div v-for="(r, j) in shownRows" :key="j" class="mrow" v-appear="() => r.sub && $emit('row-appear', r.sub)">
+        <div v-for="(r, j) in shownRows" :key="j" class="mrow" :class="{ focused: isFocused(r) }" :data-sub="r.sub?.id" v-appear="() => r.sub && $emit('row-appear', r.sub)">
           <SubscriptionStatus :subscription="r.sub" :status="r.status" :loading="!!r.loading" />
           <span class="mlabel">{{ r.name }}</span>
           <span class="m-sum">
@@ -105,11 +105,15 @@ const props = defineProps({
   collapsed: { type: Boolean, default: false },
   // Show the host row menu button: only when the parent handles `rowmenu`
   cog: { type: Boolean, default: true },
+  // Identifier of the subscription to mark, see SubscriptionsPanel
+  focus: { type: [Number, String], default: null },
 })
 defineEmits(['rowmenu', 'toggle', 'row-appear', 'refresh-node'])
 
 const t = useI18nStore().t
-const expanded = ref(false)
+const isFocused = (row) => props.focus != null && String(row.sub?.id) === String(props.focus)
+// The marked row is shown, even beyond the first ones
+const expanded = ref(props.group.rows.some(isFocused))
 
 /* --- per-tool search --- */
 const query = ref('')
@@ -175,6 +179,7 @@ const hasStats = computed(() => !!(props.group.instanceStatus || props.group.sub
 .mini { padding: 6px 10px 10px; max-height: 360px; overflow-y: auto; }
 .mrow { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 11px; transition: background .12s; }
 .mrow + .mrow::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--border); }
+.mrow.focused { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 .mrow:hover { background: color-mix(in srgb, var(--c) 8%, var(--card)); }
 .mlabel { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-sum { flex: none; display: flex; align-items: center; gap: 5px; }

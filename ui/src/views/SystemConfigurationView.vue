@@ -126,6 +126,7 @@ import { ref, computed, onMounted } from 'vue'
 import { LigojTextarea, useApi, useAppStore, useAuthStore, useI18nStore, useClipboard, APP_BASE } from '@ligoj/host'
 import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjButton, LjSearch, LjDialog, LjAvailabilityField } from '@ligoj/host'
 import RowActionsCog from '../components/RowActionsCog.vue'
+import { useDialogLink, useSearchLink } from '../useDeepLink.js'
 import AuditRows from '../components/AuditRows.vue'
 import { auditTime, relativeAuditTime, auditLines, hasAudit } from '../utils/auditFormat.js'
 
@@ -146,6 +147,7 @@ const rules = { required: (v) => (v !== '' && v != null) || t('common.required')
 
 /* --- search / filter / sort / pagination (all client-side) --- */
 const query = ref('')
+useSearchLink(query)
 const filter = ref('all')
 const page = ref(1)
 const perPage = ref(25)
@@ -287,6 +289,7 @@ async function load() {
     items.value = Array.isArray(d) ? d : (d?.data || [])
   } catch { error.value = t('common.loadError') }
   loading.value = false
+  configurationLink.ready()
 }
 
 /* --- create / edit --- */
@@ -307,6 +310,15 @@ function openEdit(item) {
   editForm.value = { name: item.name, value: item.secured ? '' : (item.value ?? ''), system: false, secured: !!item.secured }
   editDialog.value = true
 }
+// Deep link: /system/configuration?name=api.key. An entry without a value yet is one to create.
+const configurationLink = useDialogLink('name', editDialog, (name) => {
+  const item = items.value.find((i) => i.name === name)
+  if (item) openEdit(item)
+  else {
+    openNew()
+    editForm.value.name = name
+  }
+})
 async function save() {
   const { valid } = await formRef.value.validate()
   if (!valid) return

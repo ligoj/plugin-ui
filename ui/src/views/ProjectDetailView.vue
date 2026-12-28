@@ -33,7 +33,7 @@
     </LjPageHeader>
 
 
-    <SubscriptionsPanel :groups="groups" :loading="loading && !groups.length" default-view="list" storage-key="project" :status="statusBadge"
+    <SubscriptionsPanel :groups="groups" :loading="loading && !groups.length" default-view="list" storage-key="project" :status="statusBadge" :focus="route.query.subscription"
       @rowmenu="onRowMenu" @refresh-status="onRefreshStatus">
       <template #empty>
         <div class="empty">

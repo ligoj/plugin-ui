@@ -18,9 +18,11 @@
   NodeStatusBadge of the whole list in the header of the list's status column,
   like the badge of a tool card; its refresh is surfaced as `refresh-status`
   (true on Shift+click).
+
+  `focus` marks a subscription and scrolls to it, in both views.
 -->
 <template>
-  <div class="subs-panel">
+  <div ref="panel" class="subs-panel">
     <div class="sp-toolbar">
       <LjSegmented v-model="view" :options="viewOptions" />
       <button v-if="collapsible && view === 'cards'" class="collapse-all" type="button" @click="toggleAll">
@@ -41,14 +43,14 @@
       <!-- Cards -->
       <div v-if="view === 'cards'" class="sp-grid">
         <SubscriptionGroupCard v-for="(g, i) in filteredGroups" :key="g.key" :group="g" :cog="cog"
-          :collapsed="collapsedKeys.has(g.key)" :style="{ animationDelay: (i * 45) + 'ms' }"
+          :collapsed="collapsedKeys.has(g.key)" :focus="focus" :style="{ animationDelay: (i * 45) + 'ms' }"
           @toggle="toggle(g.key)" @rowmenu="$emit('rowmenu', $event)" @row-appear="$emit('row-appear', $event)" @refresh-node="$emit('refresh-node', $event)" />
       </div>
 
       <!-- List: one row per subscription, same delegation in the cells -->
       <LjDataTable v-else :headers="listHeaders" :items="subRows" :items-length="subRows.length" item-value="id" default-sort="tool" :tools="false">
         <template #cell.tool="{ item }">
-          <div class="avatar-cell" v-appear="() => item.sub && $emit('row-appear', item.sub)">
+          <div class="avatar-cell" :class="{ focused: isFocused(item) }" :data-sub="item.sub?.id" v-appear="() => item.sub && $emit('row-appear', item.sub)">
             <span class="glyph sm" :style="{ '--c': item.color }"><component :is="item.icon" /></span>
             <div><div class="ac-name">{{ item.tool }}</div><div class="ac-kind">{{ item.kind }}</div></div>
           </div>
@@ -83,7 +85,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { PluginFeatures, useI18nStore, LjSegmented, LjSearch, LjDataTable } from '@ligoj/host'
 import SubscriptionGroupCard from './SubscriptionGroupCard.vue'
 import SubscriptionStatus from './SubscriptionStatus.vue'
@@ -101,6 +103,8 @@ const props = defineProps({
   storageKey: { type: String, default: '' }, // localStorage scope for the cards/list choice; '' disables persistence
   // Status badge of the whole list in its status column header: { subStats, nodeStats, refreshing, hint?, readonly? }
   status: { type: Object, default: null },
+  // Identifier of the subscription to mark and to scroll to, once listed: deep link /project/3?subscription=12
+  focus: { type: [Number, String], default: null },
 })
 defineEmits(['rowmenu', 'row-appear', 'refresh-node', 'refresh-status'])
 
@@ -154,6 +158,15 @@ const subRows = computed(() => filteredGroups.value.flatMap((g) => g.rows.map((r
   name: r.name, status: r.status, pills: r.pills, cost: r.cost, sub: r.sub, loading: !!r.loading,
 }))))
 
+// The focused subscription is scrolled to once its row is there: the project loads after the panel
+const panel = ref(null)
+const isFocused = (row) => props.focus != null && String(row.sub?.id) === String(props.focus)
+watch(() => !props.loading && subRows.value.some(isFocused) && String(props.focus), async (found) => {
+  if (!found) return
+  await nextTick()
+  panel.value?.querySelector('.focused')?.scrollIntoView({ block: 'center' })
+}, { immediate: true })
+
 const listHeaders = computed(() => [
   // Status first: icon-only heart header + tooltip + fixed width (shared helper).
   statusHeader({ tooltip: t('common.status'), sortable: false }),
@@ -191,6 +204,7 @@ function toggleAll() {
 .sp-empty { padding: 48px 0; text-align: center; color: var(--ink-3); font-weight: 600; }
 
 /* List cells. */
+:deep(tr:has(.focused) > td) { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 .avatar-cell { display: flex; align-items: center; gap: 12px; }
 .glyph { width: 44px; height: 44px; border-radius: var(--radius-sm); flex: none; display: grid; place-items: center; background: var(--card); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--c) 50%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, var(--border)); }
 .glyph.sm { width: 36px; height: 36px; }
