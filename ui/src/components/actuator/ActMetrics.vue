@@ -4,28 +4,20 @@
   The `metrics` endpoint only lists meter NAMES; the actual values live at
   `metrics/<name>`. This renderer therefore takes a `fetch` prop (provided by
   ActuatorView) and pulls values ASYNCHRONOUSLY:
-   - a top "Highlights" strip eagerly loads a curated set of key meters (memory,
-     CPU, uptime, threads, disk…) and shows them as stat cards with progress
-     bars where a ratio/max is available;
+   - the key meters (memory, CPU, uptime, threads, disk) come first, see
+     ActHighlights.vue, also used by the Metrics page;
    - the full meter list is filterable; each meter lazily loads its value when
      expanded, rendered with unit-aware formatting (bytes → KB/MB/GB, seconds →
      duration/ms, percent → %), its measurements as tiles and its tags as chips.
 
-  Presentational beyond the injected `fetch`/`copy`: no @ligoj/host import, no
-  router. Robust to missing/variant shapes. See ActHealth.vue for the contract.
+  Presentational beyond the injected `fetch`/`copy`: no router. Robust to missing/variant shapes. See ActHealth.vue for the contract.
 -->
 <template>
   <div class="act-metrics">
     <v-alert v-if="!names.length" type="info" variant="tonal" density="compact">No data.</v-alert>
     <template v-else>
       <!-- Highlights -->
-      <div v-if="highlightCards.length" class="hl-grid">
-        <div v-for="h in highlightCards" :key="h.name" class="hl-card" :style="{ '--c': h.color }">
-          <div class="hl-top"><span class="hl-ic"><v-icon size="20">{{ h.icon }}</v-icon></span><span class="hl-label">{{ h.label }}</span></div>
-          <div class="hl-val">{{ h.display }}<small v-if="h.sub"> {{ h.sub }}</small></div>
-          <div v-if="h.pct != null" class="hl-bar"><i :style="{ width: h.pct + '%' }" /></div>
-        </div>
-      </div>
+      <ActHighlights :fetch="fetch" :names="names" />
 
       <div class="mt-head">
         <v-chip color="primary" variant="tonal" size="small" label>
@@ -90,18 +82,20 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { LigojTextField, useI18nStore } from '@ligoj/host'
+import ActHighlights from './ActHighlights.vue'
+import { formatBytes, formatNumber, formatSpan } from '../../metricFormat.js'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
   copy: { type: Function, default: null },
   fetch: { type: Function, default: null },
 })
-const { t } = useI18nStore()
+const i18n = useI18nStore()
+const t = i18n.t
 
 const q = ref('')
 const openPanels = ref([])
 const values = reactive({})
-const highlightCards = ref([])
 
 const names = computed(() => {
   const raw = Array.isArray(props.data) ? props.data : props.data?.names
@@ -144,38 +138,13 @@ async function loadVisible() {
 watch(filtered, loadVisible)
 
 // ---- formatting helpers --------------------------------------------------
-function humanBytes(n) {
-  if (n == null || isNaN(n)) return '—'
-  const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
-  let i = 0; let v = Number(n)
-  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++ }
-  return `${i === 0 ? v : v.toFixed(1)} ${u[i]}`
-}
-function humanNumber(n) {
-  if (n == null || isNaN(n)) return '—'
-  const v = Number(n)
-  return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 3 })
-}
-function humanDuration(sec) {
-  if (sec == null || isNaN(sec)) return '—'
-  let s = Math.floor(Number(sec))
-  const d = Math.floor(s / 86400); s %= 86400
-  const h = Math.floor(s / 3600); s %= 3600
-  const m = Math.floor(s / 60); s %= 60
-  const parts = []
-  if (d) parts.push(`${d}d`)
-  if (h || d) parts.push(`${h}h`)
-  if (m || h || d) parts.push(`${m}m`)
-  parts.push(`${s}s`)
-  return parts.slice(0, 3).join(' ')
-}
 function fmtByUnit(value, unit) {
   if (value == null || isNaN(value)) return '—'
   const u = String(unit || '').toLowerCase()
-  if (u === 'bytes') return humanBytes(value)
-  if (u === 'seconds') return Number(value) >= 1 ? humanDuration(value) : `${(Number(value) * 1000).toFixed(1)} ms`
+  if (u === 'bytes') return formatBytes(value, i18n.locale)
+  if (u === 'seconds') return Number(value) >= 1 ? formatSpan(value, i18n.locale) : `${(Number(value) * 1000).toFixed(1)} ms`
   if (u === 'percent') return `${(Number(value) * 100).toFixed(1)}%`
-  return humanNumber(value)
+  return formatNumber(value, i18n.locale)
 }
 
 function measurements(d) {
@@ -205,7 +174,7 @@ function titleTags(d) {
 function fmtFull(d, value) {
   const u = String(d?.baseUnit || '').toLowerCase()
   if (['bytes', 'seconds', 'percent'].includes(u)) return fmtByUnit(value, d?.baseUnit)
-  const num = humanNumber(value)
+  const num = formatNumber(value, i18n.locale)
   return d?.baseUnit ? `${num} ${d.baseUnit}` : num
 }
 
@@ -231,81 +200,11 @@ function titleDisplay(d) {
   return { kind: 'multi', items: ms.map((m) => ({ statistic: shortStat(m?.statistic), display: fmtByUnit(m?.value, d?.baseUnit) })) }
 }
 
-// ---- highlights ----------------------------------------------------------
-const HL = [
-  { name: 'jvm.memory.used', max: 'jvm.memory.max', label: 'JVM memory', icon: 'mdi-memory', color: '#2f6df6', kind: 'bytesBar' },
-  { name: 'system.cpu.usage', label: 'System CPU', icon: 'mdi-cpu-64-bit', color: '#d9701a', kind: 'percent' },
-  { name: 'process.cpu.usage', label: 'Process CPU', icon: 'mdi-chip', color: '#8b5cf6', kind: 'percent' },
-  { name: 'process.uptime', label: 'Uptime', icon: 'mdi-timer-outline', color: '#1d9d63', kind: 'duration' },
-  { name: 'jvm.threads.live', label: 'Live threads', icon: 'mdi-sitemap-outline', color: '#0891b2', kind: 'number' },
-  { name: 'disk.free', total: 'disk.total', label: 'Disk usage', icon: 'mdi-harddisk', color: '#64748b', kind: 'diskBar' },
-]
-
-function primaryValue(d) {
-  const ms = d?.measurements
-  if (!Array.isArray(ms) || !ms.length) return null
-  const v = ms.find((m) => m.statistic === 'VALUE') || ms.find((m) => m.statistic === 'COUNT') || ms[0]
-  return v?.value
-}
-
-async function loadHighlights() {
-  if (!props.fetch) return
-  const set = new Set(names.value)
-  const present = HL.filter((h) => set.has(h.name))
-  const cards = await Promise.all(present.map(async (h) => {
-    try {
-      const d = await props.fetch(`metrics/${encodeURIComponent(h.name)}`)
-      const val = primaryValue(d)
-      if (val == null) return null
-      const card = { name: h.name, label: h.label, icon: h.icon, color: h.color }
-      if (h.kind === 'bytesBar') {
-        let max = null
-        if (h.max && set.has(h.max)) max = primaryValue(await props.fetch(`metrics/${encodeURIComponent(h.max)}`))
-        card.display = humanBytes(val)
-        card.sub = max ? `/ ${humanBytes(max)}` : ''
-        card.pct = max && max > 0 ? Math.min(100, Math.round((val / max) * 100)) : null
-      } else if (h.kind === 'diskBar') {
-        // `disk.free` is free space; usage = (total - free) / total.
-        let total = null
-        if (h.total && set.has(h.total)) total = primaryValue(await props.fetch(`metrics/${encodeURIComponent(h.total)}`))
-        const used = total != null ? total - val : null
-        card.display = humanBytes(used != null ? used : val)
-        card.sub = total ? `/ ${humanBytes(total)} used` : 'free'
-        card.pct = total && total > 0 ? Math.max(0, Math.min(100, Math.round(((total - val) / total) * 100))) : null
-      } else if (h.kind === 'percent') {
-        card.display = `${(val * 100).toFixed(1)}%`
-        card.pct = Math.max(0, Math.min(100, Math.round(val * 100)))
-      } else if (h.kind === 'duration') {
-        card.display = humanDuration(val)
-      } else if (h.kind === 'bytes') {
-        card.display = humanBytes(val)
-      } else {
-        card.display = humanNumber(val)
-      }
-      return card
-    } catch {
-      return null
-    }
-  }))
-  highlightCards.value = cards.filter(Boolean)
-}
-
-onMounted(() => { loadHighlights(); loadVisible() })
+onMounted(loadVisible)
 </script>
 
 <style scoped>
 .mono { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
-
-/* Highlights */
-.hl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
-.hl-card { border: var(--border-w) var(--lj-border-style, solid) var(--border-c); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); box-shadow: var(--shadow); }
-.hl-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.hl-ic { width: 30px; height: 30px; border-radius: var(--radius-sm); display: grid; place-items: center; background: color-mix(in srgb, var(--c, #2f6df6) 16%, transparent); color: var(--c, #2f6df6); }
-.hl-label { font-size: 12px; font-weight: 600; color: var(--ink-2, rgba(var(--v-theme-on-surface), .7)); }
-.hl-val { font-family: var(--font); font-weight: var(--bold, 800); font-size: 22px; color: var(--ink); line-height: 1.1; }
-.hl-val small { font-size: 12px; font-weight: 500; color: var(--ink-3, rgba(var(--v-theme-on-surface), .5)); }
-.hl-bar { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--pill); overflow: hidden; }
-.hl-bar i { display: block; height: 100%; border-radius: 999px; background: var(--c, #2f6df6); transition: width .4s; }
 
 .mt-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 

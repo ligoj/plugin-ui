@@ -33,7 +33,7 @@ describe('plugin-ui contract', () => {
       '/', '/project', '/project/:id', '/home/manual',
       '/system', '/system/information', '/system/configuration',
       '/system/user', '/system/role', '/system/plugin',
-      '/system/node', '/system/cache', '/system/bench',
+      '/system/node', '/system/cache', '/system/bench', '/system/metrics',
       '/api', '/api/token',
       // NB: subscribing is now an in-dialog wizard (no '/subscribe' route).
     ]))

@@ -23,6 +23,7 @@ const items = computed(() => [
   { to: '/system/node',          icon: 'mdi-server',              title: t('nav.nodes'),         subtitle: t('system.menuNodesSubtitle') },
   { to: '/system/cache',         icon: 'mdi-database-refresh',    title: t('nav.cache'),         subtitle: t('system.menuCacheSubtitle') },
   { to: '/system/bench',         icon: 'mdi-speedometer',         title: t('nav.bench'),         subtitle: t('system.menuBenchSubtitle') },
+  { to: '/system/metrics',       icon: 'mdi-chart-box-outline',   title: t('nav.metrics'),       subtitle: t('system.menuMetricsSubtitle') },
 ])
 
 onMounted(() => {

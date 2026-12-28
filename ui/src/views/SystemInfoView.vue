@@ -1,17 +1,17 @@
 <!--
   SystemInfoView — runtime information dashboard
-  (Administration → Information): rest/system for the memory, the processors, the date and the time
-  zones; the actuator metric system.cpu.usage for the CPU load, when allowed; appSettings for the
+  (Administration → Information): rest/system for the date and the time zones; appSettings for the
   build; the JSESSIONID cookie + auth for the session; PUT rest/system/timezone/{type} to edit a time
-  zone. A one-line System card holds the memory and CPU meters in its header, then come the date and
-  time, session and build cards, and the security score (SecurityScoreCard, for the users allowed to
-  GET rest/system/security/score). Read-only except the time zones.
+  zone. The date and time, session and build cards come first, then the security score
+  (SecurityScoreCard, for the users allowed to GET rest/system/security/score). The memory and the CPU
+  load are on the Metrics page (SystemMetricsView). Read-only except the time zones.
 -->
 <template>
   <div class="sysinfo lj-surface">
     <LjPageHeader :title="t('system.info.title')" :subtitle="t('system.info.subtitle')"
       :crumbs="[{ icon: 'mdi-cog-outline', label: t('system.breadcrumb') }, { label: t('system.info.title'), current: true }]">
       <template #actions>
+        <LjButton v-if="auth.isAllowedApi('rest/system/metrics')" variant="ghost" icon="mdi-chart-box-outline" @click="router.push('/system/metrics')">{{ t('nav.metrics') }}</LjButton>
         <LjButton variant="ghost" icon="mdi-text-box-outline" @click="router.push('/system/information/actuator/logfile')">{{ t('system.logs.link') }}</LjButton>
         <LjButton variant="ghost" icon="mdi-gauge" @click="router.push('/system/information/actuator/info')">{{ t('system.actuator.link') }}</LjButton>
         <LjButton variant="ghost" icon="mdi-clipboard-alert-outline" @click="router.push('/system/information/user-logs')">{{ t('system.userLog.link') }}</LjButton>
@@ -21,19 +21,6 @@
     <p v-if="error" class="errline"><v-icon size="16">mdi-alert-outline</v-icon>{{ error }}</p>
 
     <div class="grid">
-      <!-- System: everything is in its header -->
-      <section class="card hero" :style="{ '--c': '#2f6df6' }">
-        <div class="card-head">
-          <span class="ch-ic"><v-icon size="20">mdi-server-outline</v-icon></span>
-          <h3>{{ t('system.info.system') }}</h3>
-          <div v-for="m in meters" :key="m.id" class="meter" :class="m.level" :data-id="m.id" v-bind="m.aria">
-            <div class="meter-top"><span class="meter-k">{{ m.label }}</span><span class="meter-v">{{ m.value }}</span><b v-if="m.pct != null">{{ m.pct }}%</b></div>
-            <div v-if="m.pct != null" class="meter-bar"><i class="used" :style="{ width: m.pct + '%' }" /><i v-if="m.committed" class="committed" :style="{ width: m.committed + '%' }" /></div>
-            <v-tooltip activator="parent" location="bottom"><LjTip :title="m.label" :text="m.tip" /></v-tooltip>
-          </div>
-        </div>
-      </section>
-
       <!-- Date and time zones -->
       <section class="card date" :style="{ '--c': '#1d9d63' }">
         <div class="card-head"><span class="ch-ic"><v-icon size="20">mdi-map-clock</v-icon></span><h3>{{ t('system.info.dateTime') }}</h3></div>
@@ -91,31 +78,16 @@ const { copy } = useClipboard()
 const error = ref(null)
 const security = ref(null)
 const updatingTz = ref(null)
-const processors = ref(null)
-/** The load of the machine or the container of the API, from 0 to 1, or null when the metric is not available. */
-const cpuLoad = ref(null)
 const date = ref(null)
 
 /** The editable time zones: `type` is the one of the API. */
 const ZONES = [{ type: 'application', label: 'system.info.timezoneApplication' }, { type: 'default', label: 'system.info.timezoneSystem' }]
 
-const memory = reactive({ used: 0, committedFree: 0, free: 0, max: 0, pctUsed: 0, pctCommittedFree: 0, pctFree: 0 })
 /** The time zones applied by the server, then the typed ones. */
 const zones = reactive({ application: '', default: '', original: '' })
 const tz = reactive({ application: '', default: '' })
 
 const sessionId = computed(() => getCookie('JSESSIONID') || '')
-
-/** A gauge of the System card: without a percentage, only its value. */
-function meter(id, label, value, tip, pct, committed) {
-  const aria = pct == null ? {} : { role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-valuetext': `${pct}%, ${value}` }
-  return { id, label, value, tip, pct, committed, aria, level: pct >= 85 ? 'err' : pct >= 70 ? 'warn' : '' }
-}
-const meters = computed(() => [
-  meter('memory', t('system.info.memory'), `${formatSize(memory.used)} / ${formatSize(memory.max)}`, memoryTooltip.value, memory.pctUsed, memory.pctCommittedFree),
-  meter('cpu', t('system.info.cpu'), t('system.info.processors', { count: processors.value ?? '—' }), t(cpuLoad.value == null ? 'system.info.cpuUnknown' : 'system.info.cpuTip'),
-    cpuLoad.value == null ? null : round1(cpuLoad.value * 100)),
-])
 
 const build = computed(() => {
   const s = auth.appSettings || {}
@@ -128,18 +100,6 @@ const build = computed(() => {
   }
 })
 
-const memoryTooltip = computed(() => t('system.info.memoryTooltip', {
-  used: formatSize(memory.used), committedFree: formatSize(memory.committedFree), free: formatSize(memory.free), max: formatSize(memory.max),
-  pctUsed: memory.pctUsed, pctCommittedFree: memory.pctCommittedFree, pctFree: memory.pctFree,
-}))
-
-function formatSize(bytes) {
-  if (bytes == null || isNaN(bytes)) return '—'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let n = bytes; let i = 0
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++ }
-  return `${n.toFixed(n < 10 && i > 0 ? 1 : 0)} ${units[i]}`
-}
 function getCookie(name) {
   for (const part of document.cookie.split(';')) {
     const [k, ...rest] = part.trim().split('=')
@@ -147,7 +107,6 @@ function getCookie(name) {
   }
   return null
 }
-function round1(n) { return Math.round(n * 10) / 10 }
 /** `2026-12-28 17:06:40` in the time zone of the application, or in UTC when the browser does not know it. */
 function formatDate(time) {
   if (time == null) return '—'
@@ -166,32 +125,11 @@ function showDate(data) {
 
 async function load() {
   error.value = null
-  loadCpu()
   let data
   try { data = await api.get('rest/system') } catch { error.value = t('common.loadError'); return }
   if (!data) return
-  processors.value = data.cpu?.total ?? null
   showDate(data.date)
   for (const { type } of ZONES) tz[type] = zones[type]
-  const max = data.memory?.maxMemory || (data.memory?.totalMemory || 0) + 1_000_000
-  const committedUsed = (data.memory?.totalMemory ?? 0) - (data.memory?.freeMemory ?? 0)
-  const committedFree = data.memory?.freeMemory ?? 0
-  const free = Math.max(0, max - (data.memory?.totalMemory ?? 0))
-  memory.used = committedUsed; memory.committedFree = committedFree; memory.free = free; memory.max = max
-  memory.pctUsed = round1((committedUsed / max) * 100)
-  memory.pctCommittedFree = round1((committedFree / max) * 100)
-  memory.pctFree = round1(100 - memory.pctUsed - memory.pctCommittedFree)
-}
-
-/** The actuator may be closed, or refused to this user: the number of processors is enough then. */
-async function loadCpu() {
-  try {
-    // `raw`: the actuator has its own JSON content type
-    const response = await api.get(`${APP_BASE}manage/metrics/system.cpu.usage`, { silent: true, raw: true })
-    cpuLoad.value = response.ok ? (await response.json()).measurements?.[0]?.value ?? null : null
-  } catch {
-    cpuLoad.value = null
-  }
 }
 
 async function saveTimeZone(type) {
@@ -230,10 +168,7 @@ onMounted(() => {
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } .card.date { grid-row: span 2; } }
 @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .card.date { grid-row: auto; } }
 .card { border: var(--border-w) var(--lj-border-style, solid) var(--border-c); border-radius: var(--radius); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 6%, var(--card)), var(--card)); box-shadow: var(--shadow); overflow: hidden; }
-.card.hero { grid-column: 1 / -1; }
 .card-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 8px; }
-.hero .card-head { flex-wrap: wrap; gap: 10px 28px; padding-bottom: 14px; }
-.hero .card-head h3 { margin-left: -16px; }
 .ch-ic { width: 40px; height: 40px; border-radius: var(--radius-sm); flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 70%, #000)); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--c) 65%, transparent); }
 .card-head h3 { font-family: var(--font); font-weight: var(--bold); font-size: 17px; margin: 0; letter-spacing: -.02em; }
 .card-body { padding: 0 18px 12px; }
@@ -242,17 +177,6 @@ onMounted(() => {
 .bug-link { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; padding: 5px 10px; border: var(--border-w) var(--lj-border-style, solid) var(--border-c); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2); font-family: var(--font); font-weight: 600; font-size: 13px; cursor: pointer; transition: background .14s, color .14s, border-color .14s; }
 .bug-link:hover { background: var(--hover); color: var(--ink); border-color: var(--border-2); }
 .bug-link :deep(.v-icon) { color: #d9701a; }
-
-.meter { --level: var(--c); flex: 1 1 260px; min-width: 0; cursor: default; }
-.meter.warn { --level: #d9701a; } .meter.err { --level: #df4d42; }
-.meter-top { display: flex; align-items: baseline; gap: 10px; font-size: 13px; white-space: nowrap; }
-.meter-k { font-weight: 600; color: var(--ink-2); }
-.meter-v { overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
-.meter-top b { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--ink); }
-.meter-bar { display: flex; height: 10px; margin-top: 5px; border-radius: 5px; overflow: hidden; background: var(--pill); }
-.meter-bar i { height: 100%; transition: width .5s cubic-bezier(.2, .7, .3, 1); }
-.meter-bar .used { background: var(--level); }
-.meter-bar .committed { background: color-mix(in srgb, var(--level) 35%, transparent); }
 
 .frow { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 4px 8px; margin: 0 -8px; border-radius: 9px; border-bottom: 1px solid var(--border); transition: background .14s; }
 .frow:hover { background: var(--hover); }
