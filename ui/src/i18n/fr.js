@@ -359,6 +359,9 @@ export default {
   'system.cache.headerAvgGet': 'Get moyen (ms)',
   'system.cache.headerAvgGetHelp': 'Taux de get moyen (ms)',
   'system.cache.invalidate': 'Vider le cache',
+  'system.cache.invalidateConfirm': 'Vider le cache {id} ? Les données en cache seront rechargées depuis la source au prochain accès.',
+  'system.cache.invalidateSuccess': 'Cache {id} vidé.',
+  'system.cache.invalidateError': 'Impossible de vider le cache {id}.',
   'system.cache.invalidateAllConfirm': "Vider les {n} caches d'un coup ? Les données en cache seront rechargées depuis les sources au prochain accès.",
   'system.cache.errorLoad': 'Impossible de charger les caches',
 
