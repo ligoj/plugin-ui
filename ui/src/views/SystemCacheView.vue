@@ -55,7 +55,7 @@
       </template>
       <template #cell.averageGetTime="{ item }"><span class="num" :class="{ zero: !item.averageGetTime }">{{ item.averageGetTime ?? '—' }}</span></template>
       <template #actions="{ item }">
-        <button class="lj-iconbtn flush" :disabled="invalidating !== null || invalidatingAll" @click.stop="pendingCache = item.id">
+        <button class="lj-iconbtn flush" :disabled="invalidating !== null || invalidatingAll" @click.stop="askInvalidate(item)">
           <span v-if="invalidating === item.id" class="ispin" aria-hidden="true" /><v-icon v-else size="18">mdi-broom</v-icon>
           <v-tooltip activator="parent" :text="t('system.cache.invalidate')" location="top" />
         </button>
@@ -69,9 +69,9 @@
       </template>
     </LjDataTable>
 
-    <LigojConfirmDialog :model-value="pendingCache !== null" :title="t('system.cache.invalidate')" icon="mdi-broom" confirm-color="warning"
+    <LigojConfirmDialog v-model="invalidateDialog" :title="t('system.cache.invalidate')" icon="mdi-broom" confirm-color="warning"
       :confirm-label="t('system.cache.invalidate')" :loading="invalidating !== null" :persistent="invalidating !== null"
-      @update:model-value="!$event && (pendingCache = null)" @confirm="invalidate">
+      @confirm="invalidate">
       {{ t('system.cache.invalidateConfirm', { id: pendingCache }) }}
     </LigojConfirmDialog>
 
@@ -97,6 +97,8 @@ const items = ref([])
 const loading = ref(false)
 const error = ref(null)
 const invalidating = ref(null)
+const invalidateDialog = ref(false)
+/** Cache named by the dialog, kept once closed: its text is still visible while it fades out. */
 const pendingCache = ref(null)
 
 const query = ref('')
@@ -180,14 +182,19 @@ async function load() {
   loading.value = false
 }
 
+function askInvalidate(item) {
+  pendingCache.value = item.id
+  invalidateDialog.value = true
+}
+
 async function invalidate() {
   const id = pendingCache.value
-  if (id === null || invalidating.value !== null || invalidatingAll.value) return
+  if (!invalidateDialog.value || invalidating.value !== null || invalidatingAll.value) return
   invalidating.value = id
   try {
     const response = await api.post(`rest/system/cache/${encodeURIComponent(id)}`, undefined, { raw: true })
     if (!response.ok) return
-    pendingCache.value = null
+    invalidateDialog.value = false
     errorStore.success(t('system.cache.invalidateSuccess', { id }))
     await load()
   } catch {

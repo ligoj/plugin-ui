@@ -38,8 +38,8 @@ function calls(method) {
 function successMessages() {
   return useErrorStore().errors.filter((e) => e.severity === 'success').map((e) => e.message)
 }
-async function mountView() {
-  const w = mount(SystemCacheView, { global: { stubs } })
+async function mountView(overrides = {}) {
+  const w = mount(SystemCacheView, { global: { stubs: { ...stubs, ...overrides } } })
   await flushPromises()
   return w
 }
@@ -128,5 +128,29 @@ describe('SystemCacheView row invalidation', () => {
     expect(successMessages()).toEqual([])
     expect(useErrorStore().errors.map((e) => e.message)).toContain('Unable to invalidate cache nodes.')
     expect(activeDialog(w).props('loading')).toBe(false)
+  })
+
+  it('keeps the cache name while the dialog fades out, and sends nothing more', async () => {
+    // As Vuetify does during the leave transition, the content stays rendered once closed
+    const Fading = { ...ConfirmStub, template: '<div class="confirm-dialog"><slot /></div>' }
+    const w = await mountView({ LjConfirmDialog: Fading, LigojConfirmDialog: Fading })
+    const dialog = w.findAllComponents(Fading)[0]
+
+    await w.findAll('.flush')[0].trigger('click')
+    dialog.vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(dialog.props('modelValue')).toBe(false)
+    expect(dialog.text()).toContain('Flush cache nodes?')
+
+    await w.findAll('.flush')[1].trigger('click')
+    expect(dialog.text()).toContain('Flush cache roles/all?')
+    dialog.vm.$emit('confirm')
+    await flushPromises()
+    expect(dialog.props('modelValue')).toBe(false)
+    expect(dialog.text()).toContain('Flush cache roles/all?')
+
+    dialog.vm.$emit('confirm')
+    await flushPromises()
+    expect(calls('POST')).toEqual(['rest/system/cache/roles%2Fall'])
   })
 })
