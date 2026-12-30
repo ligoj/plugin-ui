@@ -55,19 +55,25 @@
       </template>
       <template #cell.averageGetTime="{ item }"><span class="num" :class="{ zero: !item.averageGetTime }">{{ item.averageGetTime ?? '—' }}</span></template>
       <template #actions="{ item }">
-        <button class="lj-iconbtn flush" :disabled="invalidating === item.id" @click.stop="invalidate(item)">
+        <button class="lj-iconbtn flush" :disabled="invalidating !== null || invalidatingAll" @click.stop="pendingCache = item.id">
           <span v-if="invalidating === item.id" class="ispin" aria-hidden="true" /><v-icon v-else size="18">mdi-broom</v-icon>
           <v-tooltip activator="parent" :text="t('system.cache.invalidate')" location="top" />
         </button>
       </template>
       <template #tools-extra>
         <!-- Global invalidation (DELETE rest/system/cache): every cache at once, confirmed first. -->
-        <button :disabled="invalidatingAll || !items.length" @click="invalidateAllDialog = true">
+        <button :disabled="invalidatingAll || invalidating !== null || !items.length" @click="invalidateAllDialog = true">
           <v-progress-circular v-if="invalidatingAll" size="18" width="2" indeterminate />
           <v-icon v-else size="18">mdi-delete-sweep-outline</v-icon>{{ t('system.cache.invalidateAll') }}
         </button>
       </template>
     </LjDataTable>
+
+    <LigojConfirmDialog :model-value="pendingCache !== null" :title="t('system.cache.invalidate')" icon="mdi-broom" confirm-color="warning"
+      :confirm-label="t('system.cache.invalidate')" :loading="invalidating !== null" :persistent="invalidating !== null"
+      @update:model-value="!$event && (pendingCache = null)" @confirm="invalidate">
+      {{ t('system.cache.invalidateConfirm', { id: pendingCache }) }}
+    </LigojConfirmDialog>
 
     <LigojConfirmDialog v-model="invalidateAllDialog" :title="t('system.cache.invalidateAll')" icon="mdi-delete-sweep-outline" confirm-color="error"
       :confirm-label="t('system.cache.invalidateAll')" :loading="invalidatingAll" @confirm="invalidateAll">
@@ -78,11 +84,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useApi, useAppStore, useI18nStore } from '@ligoj/host'
+import { useApi, useAppStore, useErrorStore, useI18nStore } from '@ligoj/host'
 import { LjDataTable, LjConfirmDialog as LigojConfirmDialog, LjPageHeader, LjSearch } from '@ligoj/host'
 
 const api = useApi()
 const app = useAppStore()
+const errorStore = useErrorStore()
 const i18n = useI18nStore()
 const t = i18n.t
 
@@ -90,6 +97,7 @@ const items = ref([])
 const loading = ref(false)
 const error = ref(null)
 const invalidating = ref(null)
+const pendingCache = ref(null)
 
 const query = ref('')
 const page = ref(1)
@@ -172,10 +180,19 @@ async function load() {
   loading.value = false
 }
 
-async function invalidate(item) {
-  invalidating.value = item.id
-  try { await api.post(`rest/system/cache/${encodeURIComponent(item.id)}`); load() }
-  finally { invalidating.value = null }
+async function invalidate() {
+  const id = pendingCache.value
+  if (id === null || invalidating.value !== null || invalidatingAll.value) return
+  invalidating.value = id
+  try {
+    const response = await api.post(`rest/system/cache/${encodeURIComponent(id)}`, undefined, { raw: true })
+    if (!response.ok) return
+    pendingCache.value = null
+    errorStore.success(t('system.cache.invalidateSuccess', { id }))
+    await load()
+  } catch {
+    errorStore.push({ message: t('system.cache.invalidateError', { id }) })
+  } finally { invalidating.value = null }
 }
 
 const invalidateAllDialog = ref(false)
