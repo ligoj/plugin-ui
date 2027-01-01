@@ -51,30 +51,40 @@ export function primaryValue(metric) {
 /** Rounded percentage of a part, undefined without a whole. */
 const rate = (part, whole) => (whole > 0 ? Math.max(0, Math.min(100, Math.round((part / whole) * 100))) : undefined)
 
+/** The level of a percentage: `ok`, `warning` or `critical` from these limits. */
+export function levelOf(pct, limits) {
+  if (pct == null || !limits) return 'ok'
+  return pct >= limits[1] ? 'critical' : pct >= limits[0] ? 'warning' : 'ok'
+}
+
 /**
  * The key metrics. `other` is a second metric: a maximum, or a number of processors. `show` returns the value, its
- * complement and its percentage when there is one.
+ * complement and its percentage when there is one. `limits` are the percentages worth an alert. `watch` is the ratio
+ * compared to them instead of the one shown: the memory in use is high before each garbage collection, what remains
+ * after it tells whether it is short.
  */
 const HIGHLIGHTS = [
-  { name: 'jvm.memory.used', other: 'jvm.memory.max', key: 'hlMemory', icon: 'mdi-memory', color: '#2f6df6',
+  { name: 'jvm.memory.used', other: 'jvm.memory.max', key: 'hlMemory', icon: 'mdi-memory', color: '#2f6df6', watch: 'jvm.memory.usage.after.gc', limits: [80, 92], format: formatBytes,
     show: (v, max, { locale }) => ({ display: formatBytes(v, locale), sub: max > 0 ? `/ ${formatBytes(max, locale)}` : '', pct: rate(v, max) }) },
-  { name: 'system.cpu.usage', other: 'system.cpu.count', key: 'hlCpu', icon: 'mdi-cpu-64-bit', color: '#d9701a',
+  { name: 'system.cpu.usage', other: 'system.cpu.count', key: 'hlCpu', icon: 'mdi-cpu-64-bit', color: '#d9701a', limits: [85, 95], format: formatPercent,
     show: (v, count, { locale, t }) => ({ display: formatPercent(v, locale), sub: count ? t('system.metrics.processors', { count }) : '', pct: rate(v, 1) }) },
-  { name: 'process.cpu.usage', key: 'hlProcessCpu', icon: 'mdi-chip', color: '#8b5cf6',
+  { name: 'process.cpu.usage', key: 'hlProcessCpu', icon: 'mdi-chip', color: '#8b5cf6', limits: [85, 95], format: formatPercent,
     show: (v, _, { locale }) => ({ display: formatPercent(v, locale), pct: rate(v, 1) }) },
-  { name: 'process.uptime', key: 'hlUptime', icon: 'mdi-timer-outline', color: '#1d9d63',
-    show: (v, _, { locale }) => ({ display: formatSpan(v, locale) }) },
-  { name: 'jvm.threads.live', key: 'hlThreads', icon: 'mdi-sitemap-outline', color: '#0891b2',
+  { name: 'process.uptime', key: 'hlUptime', icon: 'mdi-timer-outline', color: '#1d9d63', format: formatSpan, steady: true,
+    show: (v, _, { locale }) => ({ display: formatSpan(v, locale), sub: new Date(Date.now() - v * 1000).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) }) },
+  { name: 'jvm.threads.live', key: 'hlThreads', icon: 'mdi-sitemap-outline', color: '#0891b2', format: formatNumber,
     show: (v, _, { locale }) => ({ display: formatNumber(v, locale) }) },
   // The actuator gives the free space: the used one is shown when the total is known
-  { name: 'disk.free', other: 'disk.total', key: 'hlDisk', icon: 'mdi-harddisk', color: '#64748b',
+  { name: 'disk.free', other: 'disk.total', key: 'hlDisk', icon: 'mdi-harddisk', color: '#64748b', limits: [85, 95], format: formatBytes,
     show: (v, total, { locale, t }) => (total > 0
-      ? { display: formatBytes(total - v, locale), sub: `/ ${formatBytes(total, locale)}`, pct: rate(total - v, total) }
+      ? { raw: total - v, display: formatBytes(total - v, locale), sub: `/ ${formatBytes(total, locale)}`, pct: rate(total - v, total) }
       : { display: formatBytes(v, locale), sub: t('system.metrics.free') }) },
 ]
 
 /**
- * Read the key metrics. A metric this API does not have, or refuses, is left out.
+ * Read the key metrics. A metric this API does not have, or refuses, is left out. Each card has its text (`display`,
+ * `sub`), its value (`raw`) with its `format`, its percentage (`pct`), and the one to compare to its `limits` (`heat`).
+ * `steady` is for a value without trend.
  *
  * @param {(path: string) => Promise<object|null>} fetch Reads an actuator path, such as `metrics/process.uptime`.
  * @param {(key: string, params?: object) => string} t The translation function.
@@ -86,10 +96,13 @@ export async function loadHighlights(fetch, t, locale, names) {
     if (!name || (names && !names.includes(name))) return null
     try { return primaryValue(await fetch(`metrics/${encodeURIComponent(name)}`)) } catch { return null }
   }
-  const cards = await Promise.all(HIGHLIGHTS.map(async ({ name, other, key, icon, color, show }) => {
-    const [value, second] = await Promise.all([read(name), read(other)])
-    return value == null ? null
-      : { name, icon, color, label: t(`system.metrics.${key}`), tip: t(`system.metrics.${key}Tip`), sub: '', ...show(value, second, { locale, t }) }
+  const cards = await Promise.all(HIGHLIGHTS.map(async ({ name, other, watch, key, icon, color, limits, steady, format, show }) => {
+    const [value, second, watched] = await Promise.all([read(name), read(other), read(watch)])
+    if (value == null) return null
+    const shown = show(value, second, { locale, t })
+    const kept = watch && watched != null ? rate(watched, 1) : undefined
+    return { name, icon, color, limits, steady, label: t(`system.metrics.${key}`), tip: t(`system.metrics.${key}Tip`), sub: '', raw: value,
+      format: (v) => format(v, locale), heat: watch ? kept : limits && shown.pct, watched: kept == null ? undefined : t(`system.metrics.${key}Kept`, { pct: kept }), ...shown }
   }))
   return cards.filter(Boolean)
 }

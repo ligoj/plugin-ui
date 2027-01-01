@@ -1,8 +1,8 @@
 /*
  * Formats and highlights shared by the actuator metrics and by the Metrics page.
  */
-import { describe, it, expect, vi } from 'vitest'
-import { formatBytes, formatNumber, formatSpan, loadHighlights, primaryValue } from '../metricFormat.js'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { formatBytes, formatNumber, formatSpan, levelOf, loadHighlights, primaryValue } from '../metricFormat.js'
 
 const GB = 1024 ** 3
 const value = (v) => ({ measurements: [{ statistic: 'VALUE', value: v }] })
@@ -44,6 +44,7 @@ describe('primaryValue', () => {
 })
 
 describe('loadHighlights', () => {
+  afterEach(() => { vi.useRealTimers() })
   const METRICS = {
     'jvm.memory.used': value(3 * GB), 'jvm.memory.max': value(4 * GB), 'system.cpu.usage': value(0.234), 'system.cpu.count': value(12),
     'process.cpu.usage': value(0.05), 'process.uptime': value(90000), 'jvm.threads.live': value(87), 'disk.free': value(25 * GB), 'disk.total': value(100 * GB),
@@ -51,12 +52,13 @@ describe('loadHighlights', () => {
   const fetcher = (metrics) => vi.fn(async (path) => metrics[path.replace('metrics/', '')] ?? null)
 
   it('shows the usage, its maximum and its rate', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 15), toFake: ['Date'] })
     const cards = await loadHighlights(fetcher(METRICS), t, 'en')
     expect(cards.map((c) => [c.name, c.display, c.sub, c.pct])).toEqual([
       ['jvm.memory.used', '3 GB', '/ 4 GB', 75],
       ['system.cpu.usage', '23.4%', 'system.metrics.processors 12', 23],
       ['process.cpu.usage', '5.0%', '', 5],
-      ['process.uptime', '1d 1h', '', undefined],
+      ['process.uptime', '1d 1h', 'Dec 27, 14:00', undefined],
       ['jvm.threads.live', '87', '', undefined],
       ['disk.free', '75 GB', '/ 100 GB', 75],
     ])
@@ -70,6 +72,16 @@ describe('loadHighlights', () => {
     ])
   })
 
+  it('watches the memory kept after a garbage collection, not the one in use', async () => {
+    const [memory] = await loadHighlights(fetcher({ ...METRICS, 'jvm.memory.usage.after.gc': value(0.912) }), t, 'en')
+    expect(memory).toMatchObject({ pct: 75, heat: 91, watched: 'system.metrics.hlMemoryKept 91' })
+    const cards = await loadHighlights(fetcher(METRICS), t, 'en')
+    // Unknown: a high usage before a collection is not a warning. The uptime and the threads have no limit.
+    expect(cards.map((c) => c.heat)).toEqual([undefined, 23, 5, undefined, undefined, 75])
+    expect(cards.map((c) => c.raw)).toEqual([3 * GB, 0.234, 0.05, 90000, 87, 75 * GB])
+    expect(cards[5].format(GB)).toBe('1 GB')
+  })
+
   it('asks only for the known metrics', async () => {
     const fetch = fetcher(METRICS)
     await loadHighlights(fetch, t, 'en', ['process.uptime', 'jvm.memory.used'])
@@ -79,5 +91,12 @@ describe('loadHighlights', () => {
   it('ignores a failing metric', async () => {
     const fetch = vi.fn(async (path) => { if (path.includes('uptime')) return value(10); throw new Error('refused') })
     expect((await loadHighlights(fetch, t, 'en')).map((c) => c.name)).toEqual(['process.uptime'])
+  })
+})
+
+describe('levelOf', () => {
+  it('compares a percentage to its limits', () => {
+    expect([undefined, 0, 84, 85, 94, 95].map((v) => levelOf(v, [85, 95]))).toEqual(['ok', 'ok', 'ok', 'warning', 'warning', 'critical'])
+    expect(levelOf(99, undefined)).toBe('ok')
   })
 })

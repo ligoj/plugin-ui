@@ -12,8 +12,9 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { stateOf } from '../systemMetrics.js'
+import { usePointedMark } from '../usePointedMark.js'
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -25,33 +26,9 @@ const props = defineProps({
 const emit = defineEmits(['point', 'leave'])
 
 const strip = ref(null)
-const last = computed(() => props.history.length - 1)
-const pointed = ref(null)
-/** The period to detail: the last one at first. The number of periods may shrink. */
-const index = computed(() => Math.min(pointed.value ?? last.value, last.value))
-const shown = ref(false)
+const { index, last, shown, point, follow, leave, move } = usePointedMark(strip, () => props.history.length, emit)
 
 const round = (value) => Math.round(value * 100) / 100
-
-function point(i) {
-  pointed.value = Math.max(0, Math.min(last.value, i))
-  shown.value = true
-  emit('point', { index: index.value, mark: strip.value.children[index.value] })
-}
-function follow(event) {
-  const { left, width } = strip.value.getBoundingClientRect()
-  point(Math.floor(((event.clientX - left) / width) * props.history.length))
-}
-function leave() {
-  shown.value = false
-  emit('leave')
-}
-function move(event) {
-  const target = { ArrowLeft: index.value - 1, ArrowRight: index.value + 1, Home: 0, End: last.value }[event.key]
-  if (target === undefined) return
-  event.preventDefault()
-  point(target)
-}
 </script>
 
 <style scoped>
@@ -65,4 +42,8 @@ function move(event) {
 .strip i.partial { --h: max(5px, var(--down)); background: linear-gradient(to top, var(--ko) var(--h), transparent var(--h) calc(var(--h) + 2px), var(--up) 0); }
 .strip i.none { background: linear-gradient(to top, rgba(var(--v-theme-on-surface), .3) 2px, transparent 0); }
 .strip:has(.on) i:not(.on) { opacity: .6; }
+/* The history is uncovered from its first day */
+.strip { animation: uncover .8s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-6px); } }
+@media (prefers-reduced-motion: reduce) { .strip { animation: none; } }
 </style>

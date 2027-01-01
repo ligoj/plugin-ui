@@ -2,7 +2,7 @@
  * Clock and availability functions of the Metrics page.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { availabilityRows, clockState, formatUptime, measureClock, periodDates, searchRows, stateOf } from '../systemMetrics.js'
+import { accountParts, availabilityRows, clockPosition, clockState, formatUptime, measureClock, outagesByPeriod, periodDates, searchRows, stateOf, tableLink } from '../systemMetrics.js'
 
 describe('measureClock', () => {
   /** Round trips of the given durations, for an API clock with a constant difference. */
@@ -86,5 +86,54 @@ describe('availability', () => {
 
   it('aligns the decimals, except for the exact values', () => {
     expect([1, 0.9999, 0.965, 0].map((r) => formatUptime(r, 'en'))).toEqual(['100%', '99.99%', '96.50%', '0%'])
+  })
+})
+
+describe('accountParts', () => {
+  const part = (count) => ({ count, logins: [] })
+  it('splits all the accounts by their last use', () => {
+    expect(accountParts({ total: 200, active: 100, dormant: part(20), never: part(10) })).toEqual([
+      { id: 'active', count: 100, share: 0.5 }, { id: 'occasional', count: 70, share: 0.35 }, { id: 'dormant', count: 20, share: 0.1 }, { id: 'never', count: 10, share: 0.05 },
+    ])
+  })
+  it('has no part without account, nor a negative one', () => {
+    expect(accountParts(null)).toEqual([])
+    expect(accountParts({ total: 0, active: 0, dormant: part(0), never: part(0) })).toEqual([])
+    // An account connected between two queries
+    expect(accountParts({ total: 1, active: 2, dormant: part(0), never: part(0) })[1].count).toBe(0)
+  })
+})
+
+describe('clockPosition', () => {
+  it('centres a clock in sync, and keeps both sides alike', () => {
+    expect(clockPosition(0)).toBe(50)
+    expect(clockPosition(3)).toBeGreaterThan(50)
+    expect(clockPosition(3)).toBeLessThan(51)
+    expect(clockPosition(-5000)).toBeCloseTo(100 - clockPosition(5000), 6)
+  })
+  it('reaches the end at the tolerance of the MFA codes', () => {
+    expect(clockPosition(30000)).toBeCloseTo(100, 6)
+    expect(clockPosition(-3600000)).toBe(0)
+  })
+})
+
+describe('outagesByPeriod', () => {
+  it('tells the nodes down in each period, the worst first', () => {
+    const rows = [{ id: 'a', history: [null, 1, 0.9] }, { id: 'b', history: [1, 1, 0.2] }, { id: 'c', history: [1, 0, 1] }]
+    expect(outagesByPeriod(rows).map((nodes) => nodes.map((n) => n.id))).toEqual([[], ['c'], ['b', 'a']])
+    expect(outagesByPeriod([])).toEqual([])
+  })
+})
+
+describe('tableLink', () => {
+  it('opens the page managing the rows of a table, whatever its case', () => {
+    const paths = { S_AUTHORIZATION: '/system/role', s_user: '/system/user', S_API_TOKEN: '/api/token', s_configuration: '/system/configuration', s_hook: '/system/hook', s_plugin: '/system/plugin',
+      s_bench: '/system/bench', ligoj_event: '/system/node', LIGOJ_PARAMETER_VALUE: '/system/node', ligoj_cache_user: '/system/cache', ligoj_subscription: '/project', ligoj_prov_instance_price: '/prov/catalog',
+      // The quotes belong to the projects
+      ligoj_prov_quote_instance: '/project', LIGOJ_PROV_USAGE: '/project' }
+    for (const [table, path] of Object.entries(paths)) expect(tableLink(table)?.to.path, table).toBe(path)
+  })
+  it('has no page for the other ones', () => {
+    for (const table of ['ligoj_message', 's_dialect', 'databasechangelog', 'my_s_user']) expect(tableLink(table), table).toBeNull()
   })
 })

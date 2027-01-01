@@ -10,7 +10,7 @@
      expanded, rendered with unit-aware formatting (bytes → KB/MB/GB, seconds →
      duration/ms, percent → %), its measurements as tiles and its tags as chips.
 
-  Presentational beyond the injected `fetch`/`copy`: no router. Robust to missing/variant shapes. See ActHealth.vue for the contract.
+  Presentational beyond the injected `fetch`/`copy`. Deep link: `?q=disk.free` fills the filter. Robust to missing/variant shapes. See ActHealth.vue for the contract.
 -->
 <template>
   <div class="act-metrics">
@@ -84,6 +84,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { LigojTextField, useI18nStore } from '@ligoj/host'
 import ActHighlights from './ActHighlights.vue'
 import { formatBytes, formatNumber, formatSpan } from '../../metricFormat.js'
+import { useSearchLink } from '../../useDeepLink.js'
 
 const props = defineProps({
   data: { type: [Object, Array, String], default: null },
@@ -94,6 +95,7 @@ const i18n = useI18nStore()
 const t = i18n.t
 
 const q = ref('')
+useSearchLink(q)
 const openPanels = ref([])
 const values = reactive({})
 
@@ -104,7 +106,7 @@ const names = computed(() => {
 })
 
 const filtered = computed(() => {
-  const needle = q.value.trim().toLowerCase()
+  const needle = (q.value ?? '').trim().toLowerCase()
   return needle ? names.value.filter((n) => n.toLowerCase().includes(needle)) : names.value
 })
 

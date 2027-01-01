@@ -2,7 +2,7 @@
   SystemBenchView — performance diagnosis (Administration → Bench).
   Runs eight steps against rest/system/bench/*: API ping (no database), database ping, INSERT (multipart `nb`),
   SELECT, SELECT *, UPDATE, DELETE and a download measuring the bandwidth. Each step is split into layers by
-  benchTiming.js: network (browser), UI → API hop (app-ui proxy `Server-Timing`), API, connection and database
+  benchTiming.js, see useBench.js for the run: network (browser), UI → API hop (app-ui proxy `Server-Timing`), API, connection and database
   (bootstrap BenchResult). Five diagnosis cards answer "where is it slow?" first; the stacked steps give the detail.
   On an older server the missing steps answer 404 and show as not available, and the bars show what is measured.
 -->
@@ -33,7 +33,7 @@
         <span class="nf-label">{{ t('system.bench.size') }}</span>
         <LjSegmented v-model="downloadSize" :options="SIZES" />
       </div>
-      <LjButton class="run-btn" icon="mdi-play" :loading="running" :disabled="running" @click="run">{{ t('system.bench.run') }}</LjButton>
+      <LjButton class="run-btn" icon="mdi-play" :loading="running" :disabled="running" @click="start">{{ t('system.bench.run') }}</LjButton>
       <LjButton class="copy-btn" variant="ghost" :icon="copied ? 'mdi-check' : 'mdi-content-copy'" :disabled="!canCopy" @click="copyReport">
         {{ copied ? t('system.bench.copied') : t('system.bench.copy') }}
       </LjButton>
@@ -91,8 +91,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useAppStore, useI18nStore, APP_BASE, LjPageHeader, LjButton, LjSegmented } from '@ligoj/host'
-import { THRESHOLDS, LAYERS, CLAMPED_MARK, splitLayers, diagnose, formatReport, timedFetch } from '../benchTiming.js'
+import { useAppStore, useI18nStore, LjPageHeader, LjButton, LjSegmented } from '@ligoj/host'
+import { THRESHOLDS, LAYERS, CLAMPED_MARK, formatReport } from '../benchTiming.js'
+import { useBench } from '../useBench.js'
 
 const app = useAppStore()
 const i18n = useI18nStore()
@@ -107,32 +108,11 @@ const SIZES = [
   { value: 4096 * KIB, label: '4 MiB' },
   { value: 16384 * KIB, label: '16 MiB' },
 ]
-const BENCH = `${APP_BASE}rest/system/bench/`
-
-// `prepare` is @Consumes(FORM_URLENCODED, MULTIPART) / @Produces(TEXT_HTML): send FormData and parse the text.
-// The API ping is warmed up once, unmeasured, then the fastest of 3 samples is kept: a single cold request pays the
-// connection setup and reads as latency.
-const STEPS = [
-  { key: 'ping', path: 'ping', warmup: true, samples: 3 },
-  { key: 'db-ping', path: 'ping/database?n=100' },
-  { key: 'insert', path: 'prepare', method: 'POST', form: true, read: 'text' },
-  { key: 'select', path: 'read' },
-  { key: 'select-all', path: 'read/all' },
-  { key: 'update', path: 'update', method: 'PUT' },
-  { key: 'delete', path: 'delete', method: 'DELETE' },
-  { key: 'download', path: 'download', read: 'arrayBuffer' },
-]
-
 const nb = ref(DEFAULT_ENTRIES)
 // 4 MiB by default: 1 MiB stays in TCP slow start on high-latency links and understates the bandwidth
 const downloadSize = ref(4096 * KIB)
-const running = ref(false)
-const hasRun = ref(false)
-const error = ref(null)
 const copied = ref(false)
 let copiedTimer
-const newRows = () => STEPS.map((s) => ({ key: s.key, status: 'idle', layers: null, result: null, browser: null, total: null, error: null }))
-const rows = ref(newRows())
 
 /** Entry count sent to INSERT, capped to 1..MAX_ENTRIES, the default when empty. */
 const entries = computed(() => {
@@ -140,20 +120,14 @@ const entries = computed(() => {
   return nb.value === '' || !Number.isFinite(n) ? DEFAULT_ENTRIES : Math.min(MAX_ENTRIES, Math.max(1, n))
 })
 
-const doneRows = computed(() => rows.value.filter((r) => r.status === 'done'))
+const { rows, running, hasRun, failed, done: doneRows, cards, stateOf: cardState, run } = useBench({ entries: () => entries.value, size: () => downloadSize.value })
+const error = computed(() => (failed.value ? t('system.bench.failed', { step: t(`system.bench.step.${failed.value.key}`), message: failed.value.message }) : null))
+
 const totalDuration = computed(() => (hasRun.value && !running.value && doneRows.value.length
   ? doneRows.value.reduce((sum, r) => sum + r.total, 0) : null))
 const maxTotal = computed(() => Math.max(1, ...doneRows.value.map((r) => r.total)))
-const cards = computed(() => diagnose(Object.fromEntries(doneRows.value.map((r) => [r.key, r]))))
 const canCopy = computed(() => hasRun.value && !running.value)
 
-// Step feeding each card: while the run is in progress, a card whose step has not run yet is pending, not unmeasured
-const CARD_STEP = { latency: 'ping', hop: 'ping', bandwidth: 'download', database: 'db-ping', connection: 'db-ping' }
-function cardState(card) {
-  if (card.verdict) return card.verdict
-  const source = rows.value.find((r) => r.key === CARD_STEP[card.key])
-  return running.value && ['idle', 'running'].includes(source?.status) ? 'pending' : 'unmeasured'
-}
 function cardLabel(card) {
   const state = cardState(card)
   if (state === 'pending') return t('system.bench.pending')
@@ -176,69 +150,9 @@ function tipParams(key) {
   return { good, check }
 }
 
-function request(step) {
-  if (step.form) {
-    const body = new FormData()
-    body.append('nb', String(entries.value))
-    return [`${BENCH}${step.path}`, { method: 'POST', body }]
-  }
-  if (step.key === 'download') {
-    // Binary body: a JSON Accept header would get a 406 from the octet-stream endpoint
-    return [`${BENCH}${step.path}?size=${downloadSize.value}`, { method: 'GET' }]
-  }
-  return [`${BENCH}${step.path}`, { method: step.method || 'GET', headers: { Accept: 'application/json' } }]
-}
-
-/** Measure a step: the optional warm-up is not measured, the fastest sample is kept. */
-async function measure(step) {
-  const read = step.read || 'json'
-  if (step.warmup) await timedFetch(...request(step), { read })
-  let best = null
-  for (let i = step.samples || 1; i > 0; i--) {
-    const sample = await timedFetch(...request(step), { read })
-    if (!best || sample.browser.duration < best.browser.duration) best = sample
-  }
-  return best
-}
-
-/** INSERT answers its result as text: JSON, or a bare duration on very old servers. */
-function parseText(text) {
-  const trimmed = (text || '').trim()
-  try { return JSON.parse(trimmed) } catch { /* not JSON */ }
-  const n = Number(trimmed)
-  return { duration: Number.isFinite(n) ? n : 0 }
-}
-
-async function run() {
-  if (running.value) return
-  running.value = true
-  hasRun.value = true
-  error.value = null
+function start() {
   copied.value = false
-  rows.value = newRows()
-  try {
-    for (const [i, step] of STEPS.entries()) {
-      const row = rows.value[i]
-      row.status = 'running'
-      try {
-        const { data, browser, proxy } = await measure(step)
-        const result = step.key === 'download' ? null : step.read === 'text' ? parseText(data) : data
-        Object.assign(row, { status: 'done', result, browser, total: browser.duration, layers: splitLayers({ browser: browser.duration, proxy, result }) })
-      } catch (e) {
-        if (e.status === 404) {
-          // Older server: the step does not exist there
-          row.status = 'na'
-          continue
-        }
-        row.status = 'error'
-        row.error = e.message || String(e)
-        error.value = t('system.bench.failed', { step: t(`system.bench.step.${step.key}`), message: e.message || String(e) })
-        break
-      }
-    }
-  } finally {
-    running.value = false
-  }
+  return run()
 }
 
 async function copyReport() {

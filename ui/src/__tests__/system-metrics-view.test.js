@@ -1,8 +1,8 @@
 /*
- * Metrics page: key metrics of the actuator with a link to all of them, accounts, identity, clocks, database, and
- * availability of the nodes with its period, its search and its history.
+ * Metrics page: rings and alerts, key metrics of the actuator followed live, path to the database, accounts, identity,
+ * clocks, database, and availability of the nodes with its period, its search, its outages and its history.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -28,8 +28,17 @@ const availability = (days) => ({
   ],
 })
 
+const SCORE = { score: 45, uncapped: 70, grade: 'bad', uiFacts: true, checks: [
+  { id: 'master-weak', category: 'secrets', status: 'fail', weight: 3, cap: 45, ratio: 0, details: {}, items: [], total: 0 },
+  { id: 'database-superuser', category: 'transport', status: 'fail', weight: 2, ratio: 0, details: {}, items: [], total: 0 },
+  { id: 'browser-https', category: 'transport', status: 'partial', weight: 3, ratio: 0.5, details: {}, items: [], total: 0 },
+  { id: 'mfa', category: 'authentication', status: 'pass', weight: 3, ratio: 1, details: {}, items: [], total: 0 },
+] }
+const BENCH = { duration: 5, entries: 100, server: 6, database: 300, connection: 0.5, statements: 100, connections: 1, fromRequest: true }
+
 let t
 let answers
+let mounted = []
 const response = (body, status = 200) => ({ ok: status < 400, status, headers: { get: () => 'application/json' }, clone() { return response(body, status) }, json: async () => body, text: async () => JSON.stringify(body) })
 const calls = (part) => globalThis.fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes(part))
 
@@ -37,19 +46,25 @@ async function mountView(location = '/system/metrics') {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:all(.*)*', component: { template: '<div />' } }] })
   await router.push(location)
   const w = mount(SystemMetricsView, { global: { plugins: [router], stubs: {
-    LjPageHeader: true, NodeIcon: true, 'v-icon': true, 'v-chip': true, 'v-menu': { template: '<div class="menu"><slot name="activator" :props="{}" /><slot /></div>' },
-    'v-tooltip': { props: ['modelValue', 'target'], template: '<div class="tip" :data-open="modelValue"><slot /></div>' },
+    LjPageHeader: true, NodeIcon: true, 'v-icon': true, 'v-chip': true, 'v-progress-circular': true, 'v-menu': { template: '<div class="menu"><slot name="activator" :props="{}" /><slot /></div>' },
+    'v-tooltip': { props: ['modelValue', 'target'], emits: ['update:modelValue'], template: '<div class="tip" :data-open="modelValue" @close="$emit(\'update:modelValue\', false)"><slot /></div>' },
   } } })
-  await flushPromises(); await flushPromises()
+  mounted.push(w)
+  for (let i = 0; i < 12; i++) await flushPromises()
   return { w, router }
 }
 const card = (w, id) => w.find(`.card[data-id="${id}"]`)
 const rows = (w) => w.findAll('.vtable tbody tr')
+const alert = (w, id) => w.find(`.al[data-id="${id}"]`)
+const href = (w) => w.attributes('href')
 /** Without the text of their tooltip. */
-const names = (w) => w.findAll('.nname').map((n) => n.element.firstChild.textContent)
+const names = (w) => w.findAll('.nname').map((n) => [...n.element.childNodes].filter((c) => c.nodeType === Node.TEXT_NODE).map((c) => c.textContent).join(''))
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+  vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] })
+  Element.prototype.scrollIntoView = vi.fn()
+  // Less motion: the figures have their value at once
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   setActivePinia(createPinia())
   useI18nStore().merge(enMessages, 'en')
   t = useI18nStore().t
@@ -57,14 +72,25 @@ beforeEach(() => {
   answers = {
     metrics: response(METRICS), clock: response({ received: NOW - 12000, sent: NOW - 12000, database: { offset: 40, precision: 2 } }),
     'process.uptime': response({ measurements: [{ statistic: 'VALUE', value: 90000 }] }),
+    score: response(SCORE), health: response({ status: 'UP' }), bench: response(BENCH),
   }
   globalThis.fetch = vi.fn(async (input) => {
     const url = String(input)
+    if (url.includes('security/score')) return answers.score
+    if (url.includes('manage/health')) return answers.health
+    if (url.includes('system/bench')) return answers.bench
     if (url.includes('manage/metrics/')) return answers[url.split('manage/metrics/')[1]] ?? response({}, 404)
     if (url.includes('metrics/clock')) return answers.clock
     if (url.includes('metrics/availability')) return answers.availability ?? response(availability(Number(new URL(url, 'http://x').searchParams.get('days'))))
     return answers.metrics
   })
+})
+
+afterEach(() => {
+  mounted.forEach((w) => w.unmount())
+  mounted = []
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('SystemMetricsView', () => {
@@ -104,6 +130,8 @@ describe('SystemMetricsView', () => {
     answers.metrics = response({ ...METRICS, identity: { lastFullRead: null, users: 0, groups: 0 } })
     const { w } = await mountView()
     expect(card(w, 'identity').find('[data-id="read"]').text()).toContain(t('system.metrics.unknown'))
+    // Nobody to open
+    expect(card(w, 'identity').find('a.big').exists()).toBe(false)
   })
 
   it('compares the clocks', async () => {
@@ -185,7 +213,7 @@ describe('availability of the nodes', () => {
 
   it('changes the period, in the URL too', async () => {
     const { w, router } = await mountView()
-    await w.findAll('.seg button')[2].trigger('click')
+    await w.findAll('.av .seg button')[2].trigger('click')
     await flushPromises()
     expect(new URL(calls('availability')[1], 'http://x').searchParams.get('days')).toBe('365')
     expect(rows(w)[0].findAll('.strip i')).toHaveLength(73)
@@ -241,5 +269,306 @@ describe('availability of the nodes', () => {
     expect(strip.attributes('aria-valuenow')).toBe('89')
     await strip.trigger('blur')
     expect(w.find('.tip[data-open="true"]').exists()).toBe(false)
+  })
+})
+
+describe('rings', () => {
+  const ring = (w, id) => w.find(`.ov[data-id="${id}"]`)
+
+  it('shows the security score, and opens it', async () => {
+    const { w } = await mountView()
+    expect(ring(w, 'security').text()).toContain('45')
+    expect(ring(w, 'security').text()).toContain(t('system.security.grade.bad'))
+    expect(href(ring(w, 'security'))).toBe('/system/information')
+    expect(ring(w, 'security').find('[role="meter"]').attributes('aria-valuenow')).toBe('45')
+    expect(ring(w, 'security').find('.tip').text()).toContain(t('system.metrics.ring.securityTip', { fail: 2, partial: 1, pass: 1 }).split('\n')[0])
+  })
+
+  it('shows the nodes up and the good measures, and moves to them', async () => {
+    const { w } = await mountView()
+    expect(ring(w, 'nodes').text()).toContain('1/2')
+    await ring(w, 'nodes').trigger('click')
+    expect(Element.prototype.scrollIntoView.mock.contexts[0].dataset.id).toBe('nodes')
+    expect(w.find('[data-id="nodes"].flash').exists()).toBe(true)
+    // Latency, database and connection: this UI does not tell its own time, and the bandwidth is not measured
+    expect(ring(w, 'bench').text()).toContain('2/3')
+    expect(ring(w, 'bench').text()).toContain(t('system.metrics.ring.check', { count: 1 }))
+  })
+
+  it('does not ask for the score without its authorization', async () => {
+    useAuthStore().session = { userName: 'jdoe', roles: ['OPS'], apiAuthorizations: [{ pattern: 'system/metrics.*' }] }
+    const { w } = await mountView()
+    expect(calls('security/score')).toHaveLength(0)
+    expect(ring(w, 'security').exists()).toBe(false)
+  })
+
+  it('hides the score an older API does not have', async () => {
+    answers.score = response({}, 404)
+    const { w } = await mountView()
+    expect(ring(w, 'security').exists()).toBe(false)
+    expect(w.find('.al').exists()).toBe(true)
+  })
+})
+
+describe('alerts', () => {
+  it('lists what needs attention, the most urgent first, with the page to open', async () => {
+    const { w } = await mountView()
+    expect(w.findAll('.al').slice(0, 2).map((a) => a.attributes('data-id'))).toEqual(['nodes', 'security:master-weak'])
+    expect(alert(w, 'security:master-weak').classes()).toContain('critical')
+    expect(href(alert(w, 'security:master-weak').find('.al-main'))).toBe('/system/information?check=master-weak')
+    expect(alert(w, 'security:master-weak').find('.tip').text()).toContain(enMessages['system.security.objective.master-weak'])
+    // A node down has its own link, the alert moves to the table
+    expect(alert(w, 'nodes').findAll('.al-items a').map(href)).toEqual(['/system/node?id=service:bt:jira:prod'])
+    await alert(w, 'nodes').find('.al-main').trigger('click')
+    expect(Element.prototype.scrollIntoView.mock.contexts[0].dataset.id).toBe('nodes')
+  })
+
+  it('counts the levels, and filters by area', async () => {
+    const { w } = await mountView()
+    expect(w.find('.al-count.critical').text()).toContain('2')
+    const security = w.findAll('.alerts .seg button').find((b) => b.text().startsWith(t('system.metrics.area.security')))
+    await security.trigger('click')
+    expect(alert(w, 'nodes').exists()).toBe(false)
+    expect(alert(w, 'security:database-superuser').exists()).toBe(true)
+  })
+
+  it('shows the first ones, then all of them', async () => {
+    const { w } = await mountView()
+    expect(w.findAll('.al')).toHaveLength(5)
+    await w.find('.al-more').trigger('click')
+    expect(w.findAll('.al').length).toBeGreaterThan(5)
+    expect(w.find('.al-more').text()).toBe(t('system.metrics.showLess'))
+  })
+
+  it('reads the health of an API which is not healthy', async () => {
+    answers.health = response({ status: 'DOWN' }, 503)
+    const { w } = await mountView()
+    expect(href(alert(w, 'health').find('.al-main'))).toBe('/system/information/actuator/health')
+  })
+
+  it('reads the server errors', async () => {
+    const count = (value) => response({ measurements: [{ statistic: 'COUNT', value }] })
+    answers['http.server.requests'] = count(1000)
+    answers['http.server.requests?tag=outcome:SERVER_ERROR'] = count(40)
+    const { w } = await mountView()
+    await w.find('.al-more').trigger('click')
+    expect(alert(w, 'requests').text()).toContain('4.0%')
+  })
+
+  it('says when nothing needs attention', async () => {
+    answers.score = response({ ...SCORE, checks: [] })
+    answers.metrics = response({ ...METRICS, users: { ...METRICS.users, dormant: { count: 0, logins: [] }, absentAdmins: { count: 0, logins: [] } } })
+    answers.clock = response({ received: NOW, sent: NOW, database: { offset: 1, precision: 1 } })
+    answers.bench = response({ ...BENCH, database: 1 })
+    answers.availability = response({ ...availability(90), nodes: [availability(90).nodes[0]] })
+    const { w } = await mountView()
+    expect(w.findAll('.al')).toHaveLength(0)
+    expect(w.find('.al-none').text()).toContain(t('system.metrics.noAlert'))
+  })
+
+  it('has no link to a page the user may not open', async () => {
+    useAuthStore().session = { userName: 'jdoe', roles: ['OPS'], apiAuthorizations: [{ pattern: 'system/metrics.*' }] }
+    const { w } = await mountView()
+    expect(alert(w, 'nodes').find('.al-items').text()).toContain('Jira')
+    expect(alert(w, 'nodes').find('.al-items a').exists()).toBe(false)
+    expect(w.find('a.nname').exists()).toBe(false)
+  })
+})
+
+describe('live runtime', () => {
+  const memory = (value) => response({ measurements: [{ statistic: 'VALUE', value }] })
+  const live = (w) => w.find('.live-btn')
+  async function wait(seconds) {
+    vi.advanceTimersByTime(seconds * 1000)
+    await flushPromises(); await flushPromises()
+  }
+
+  it('opens the metric of a card', async () => {
+    const { w } = await mountView()
+    expect(href(w.find('.hl-card'))).toBe('/system/information/actuator/metrics?q=process.uptime')
+  })
+
+  it('draws the trend of the values read while live', async () => {
+    answers['jvm.memory.used'] = memory(1024 ** 3)
+    const { w } = await mountView()
+    const card = () => w.findAll('.hl-card').find((c) => c.text().includes(t('system.metrics.hlMemory')))
+    expect(card().find('.trend').exists()).toBe(false)
+    answers['jvm.memory.used'] = memory(2 * 1024 ** 3)
+    await wait(10)
+    expect(card().find('.trend').exists()).toBe(true)
+    expect(card().find('.tip').text()).toContain(t('system.metrics.trend', { span: '10s', min: '1 GB', max: '2 GB' }))
+    // An uptime only grows
+    expect(w.findAll('.hl-card').find((c) => c.text().includes(t('system.metrics.hlUptime'))).find('.trend').exists()).toBe(false)
+  })
+
+  it('pauses on demand, and by itself after 5 minutes', async () => {
+    const { w } = await mountView()
+    const read = () => calls('manage/metrics/process.uptime').length
+    expect(live(w).text()).toContain(t('system.metrics.live'))
+    await live(w).trigger('click')
+    expect(live(w).text()).toContain(t('system.metrics.paused'))
+    const before = read()
+    await wait(60)
+    expect(read()).toBe(before)
+    await live(w).trigger('click')
+    await wait(600)
+    expect(live(w).text()).toContain(t('system.metrics.paused'))
+    expect(read() - before).toBe(30)
+  })
+
+  it('does not read while the page is hidden', async () => {
+    await mountView()
+    const before = calls('manage/metrics/process.uptime').length
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    await wait(30)
+    expect(calls('manage/metrics/process.uptime')).toHaveLength(before)
+    hidden.mockRestore()
+  })
+})
+
+describe('path to the database', () => {
+  const leg = (w, id) => w.find(`.leg[data-id="${id}"]`)
+
+  it('measures the path when the page opens, after the clocks, without any write nor download', async () => {
+    const { w } = await mountView()
+    expect(calls('system/bench').map((url) => url.split('/bench/')[1].split(/[?&]/)[0])).toEqual(['ping', 'ping', 'ping', 'ping', 'ping/database'])
+    expect(w.findAll('.stn').map((s) => s.attributes('data-id'))).toEqual(['browser', 'ui', 'api', 'database'])
+    // 300 ms of database for 100 queries
+    expect(leg(w, 'database').find('.leg-val').text()).toContain('3')
+    expect(leg(w, 'database').classes()).toContain('check')
+    expect(href(leg(w, 'database'))).toBe('/system/bench')
+    expect(w.find('.extra[data-id="bandwidth"]').text()).toContain(t('system.bench.notMeasured'))
+  })
+
+  it('measures the bandwidth on demand', async () => {
+    const { w } = await mountView()
+    answers.bench = { ...response(BENCH), arrayBuffer: async () => new ArrayBuffer(1048576) }
+    await w.find('.bench-run').trigger('click')
+    for (let i = 0; i < 12; i++) await flushPromises()
+    expect(calls('bench/download')).toHaveLength(1)
+    expect(calls('bench/prepare')).toHaveLength(0)
+  })
+
+  it('says that an older API has nothing to measure, and names a failure', async () => {
+    answers.bench = response({}, 404)
+    expect((await mountView()).w.find('.bench-path').text()).toContain(t('system.metrics.benchOld'))
+    answers.bench = response({}, 500)
+    expect((await mountView()).w.find('.bench-path .errline').text()).toContain('HTTP 500')
+  })
+
+  it('opens the parts of the path', async () => {
+    const { w } = await mountView()
+    expect(href(w.find('.stn[data-id="api"]'))).toBe('/system/information/actuator/health')
+    await w.find('.stn[data-id="database"]').trigger('click')
+    expect(Element.prototype.scrollIntoView.mock.contexts[0].dataset.id).toBe('database')
+  })
+})
+
+describe('resources of the cards', () => {
+  it('splits the accounts by last use', async () => {
+    const { w } = await mountView()
+    // 12 accounts: 5 active, 2 dormant, none unused, so 5 occasional ones. An empty part draws nothing.
+    expect(card(w, 'users').findAll('.split i').map((i) => [i.classes()[0], i.attributes('style')])).toEqual([
+      ['active', 'flex-grow: 5;'], ['occasional', 'flex-grow: 5;'], ['dormant', 'flex-grow: 2;']])
+    expect(card(w, 'users').find('[data-id="occasional"]').text()).toContain('5')
+    expect(href(card(w, 'users').find('[data-id="active"] a'))).toBe('/system/user')
+    expect(href(card(w, 'users').find('[data-id="admins"] a'))).toBe('/system/information?check=admins')
+  })
+
+  it('opens the identity lists', async () => {
+    const { w } = await mountView()
+    expect(card(w, 'identity').findAll('.big').map(href)).toEqual(['/id/user', '/id/group'])
+  })
+
+  it('places the clocks on their scale', async () => {
+    const { w } = await mountView()
+    const left = (id) => Number(card(w, 'clocks').find(`[data-id="${id}"] .dot`).attributes('style').match(/left: ([\d.]+)%/)[1])
+    expect(left('database')).toBeCloseTo(52.9, 0)
+    expect(left('browser')).toBeGreaterThan(84)
+  })
+
+  it('opens the page of a table', async () => {
+    answers.metrics = response({ ...METRICS, database: { ...METRICS.database, tables: [{ name: 'ligoj_event', size: 10, rows: 1 }, { name: 'ligoj_message', size: 5, rows: 1 }] } })
+    const { w } = await mountView()
+    const [event, message] = card(w, 'database').findAll('.tbl')
+    expect(href(event)).toBe('/system/node')
+    expect(message.element.tagName).toBe('SPAN')
+  })
+})
+
+describe('outages by period', () => {
+  async function pointAt(w, index) {
+    const chart = w.find('.outages')
+    chart.element.getBoundingClientRect = () => ({ left: 0, width: 900 })
+    await chart.trigger('pointermove', { clientX: index * 10 + 5 })
+    return chart
+  }
+
+  it('draws one bar per period, by its number of nodes', async () => {
+    const { w } = await mountView()
+    const bars = w.findAll('.outages i')
+    expect(bars).toHaveLength(90)
+    expect(bars.slice(0, 3).map((b) => b.attributes('style'))).toEqual(['height: 100%;', 'height: 100%;', undefined])
+  })
+
+  it('names the nodes of a period', async () => {
+    const { w } = await mountView()
+    await pointAt(w, 1)
+    const tip = w.find('.tip[data-open="true"]').text()
+    expect(tip).toContain('Oct 1, 2026')
+    expect(tip).toContain('Jenkins main: 75.00%')
+    await pointAt(w, 5)
+    expect(w.find('.tip[data-open="true"]').text()).toContain(t('system.metrics.noOutage'))
+  })
+
+  it('lists the nodes of a clicked period, and all of them again', async () => {
+    const { w } = await mountView()
+    const chart = await pointAt(w, 1)
+    await chart.trigger('click', { clientX: 15 })
+    expect(names(w)).toEqual(['Jenkins main'])
+    expect(w.find('.period-chip').text()).toContain('Oct 1, 2026')
+    await w.find('.period-chip').trigger('click')
+    expect(names(w)).toEqual(['Jira', 'Jenkins main'])
+    await chart.trigger('click', { clientX: 15 })
+    await chart.trigger('click', { clientX: 15 })
+    expect(names(w)).toHaveLength(2)
+    // Nothing to list
+    await chart.trigger('click', { clientX: 55 })
+    expect(names(w)).toHaveLength(2)
+  })
+
+  it('details the next period after a click, which closes the tooltip', async () => {
+    const { w } = await mountView()
+    await pointAt(w, 1)
+    await w.find('.tip[data-open="true"]').trigger('close')
+    expect(w.find('.tip[data-open="true"]').exists()).toBe(false)
+    await pointAt(w, 0)
+    expect(w.find('.tip[data-open="true"]').text()).toContain('Jira: 0%')
+  })
+
+  it('is used with the keyboard', async () => {
+    const { w } = await mountView()
+    const chart = w.find('.outages')
+    await chart.trigger('focus')
+    await chart.trigger('keydown', { key: 'Home' })
+    await chart.trigger('keydown', { key: 'Enter' })
+    expect(names(w)).toEqual(['Jira'])
+    expect(chart.attributes('aria-valuetext')).toContain('Sep 30, 2026')
+  })
+
+  it('forgets the chosen period when the days change', async () => {
+    const { w } = await mountView()
+    await (await pointAt(w, 1)).trigger('click', { clientX: 15 })
+    expect(w.find('.period-chip').exists()).toBe(true)
+    await w.findAll('.av .seg button')[2].trigger('click')
+    await flushPromises()
+    expect(w.find('.period-chip').exists()).toBe(false)
+    expect(names(w)).toHaveLength(2)
+  })
+
+  it('opens the page of a node', async () => {
+    const { w } = await mountView()
+    expect(w.findAll('a.nname').map(href)).toEqual(['/system/node?id=service:bt:jira:prod', '/system/node?id=service:build:jenkins:main'])
+    expect(w.find('a.nname .tip').text()).toContain('service:bt:jira:prod')
   })
 })
